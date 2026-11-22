@@ -1,0 +1,17 @@
+{
+  "id": "skirt",
+  "family": "woven",
+  "order": 4,
+  "labels": {
+    "fr": "Jupe",
+    "en": "Skirt"
+  },
+  "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+  ],
+  "baseSize": "M"
+}

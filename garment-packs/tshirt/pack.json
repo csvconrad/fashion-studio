@@ -1,0 +1,17 @@
+{
+  "id": "tshirt",
+  "family": "knit",
+  "order": 0,
+  "labels": {
+    "fr": "T-shirt",
+    "en": "T-shirt"
+  },
+  "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+  ],
+  "baseSize": "M"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "pants",
+  "family": "woven",
+  "order": 6,
+  "labels": {
+    "fr": "Pantalon",
+    "en": "Trousers"
+  },
+  "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+  ],
+  "baseSize": "M"
+}

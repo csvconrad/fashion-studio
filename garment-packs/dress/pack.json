@@ -1,0 +1,17 @@
+{
+  "id": "dress",
+  "family": "woven",
+  "order": 3,
+  "labels": {
+    "fr": "Robe",
+    "en": "Dress"
+  },
+  "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+  ],
+  "baseSize": "M"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "blouse",
+  "family": "woven",
+  "order": 5,
+  "labels": {
+    "fr": "Chemisier",
+    "en": "Blouse"
+  },
+  "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+  ],
+  "baseSize": "M"
+}

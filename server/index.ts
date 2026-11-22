@@ -1,0 +1,32 @@
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { serve } from '@hono/node-server';
+import { serveStatic } from '@hono/node-server/serve-static';
+import { createApp } from './app.ts';
+import { openDb } from './db.ts';
+
+const password = process.env.APP_PASSWORD;
+const secret = process.env.SESSION_SECRET;
+if (!password || !secret) {
+  console.error('APP_PASSWORD and SESSION_SECRET must be set (see .env.example).');
+  process.exit(1);
+}
+
+const dataDir = resolve(process.env.DATA_DIR ?? './data');
+mkdirSync(join(dataDir, 'files'), { recursive: true });
+
+const app = createApp({ db: openDb(join(dataDir, 'atelier.db')), password, secret });
+
+// In production the server also serves the built interface.
+const webRoot = resolve('./dist');
+const indexFile = join(webRoot, 'index.html');
+if (existsSync(indexFile)) {
+  const indexHtml = readFileSync(indexFile, 'utf8');
+  app.use('*', serveStatic({ root: './dist' }));
+  app.get('*', (c) => c.html(indexHtml));
+}
+
+const port = Number(process.env.PORT ?? 3000);
+serve({ fetch: app.fetch, port }, () => {
+  console.log(`Atelier de Mode: http://localhost:${port} (data in ${dataDir})`);
+});

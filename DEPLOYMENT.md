@@ -1,59 +1,72 @@
-# Deploiement — Atelier de Mode
+# Mise en ligne
 
-## Production
+L'application tourne sur votre propre serveur : un processus Node, une base SQLite, un dossier de fichiers. Pas de Docker.
 
-URL : **https://fashion-studio-peach.vercel.app**
-Repo : **https://github.com/csvconrad/fashion-studio**
+## Prérequis
 
-Chaque `git push origin master` declenche un deploiement automatique sur Vercel.
+- Node 22 ou plus récent.
+- Un proxy inverse avec HTTPS (Caddy ou nginx) devant le serveur, pour l'accès depuis le téléphone.
 
-## Variables d'environnement (Vercel)
-
-| Variable | Valeur | Requis |
-|----------|--------|--------|
-| `VITE_SUPABASE_URL` | `https://elemjzqybybmflnauaii.supabase.co` | Oui (pour auth + cloud) |
-| `VITE_SUPABASE_ANON_KEY` | Cle legacy `eyJ...` depuis Supabase > Settings > API | Oui |
-| `VITE_UNSPLASH_ACCESS_KEY` | Cle depuis unsplash.com/developers | Non (active la recherche photos) |
-
-Sans les variables Supabase, l'app fonctionne en mode local (IndexedDB, pas de login).
-
-## PWA
-
-L'app est installable sur tablette/telephone :
-- **iPad/iPhone** : ouvrir dans Safari → Partager → "Sur l'ecran d'accueil"
-- **Android** : Chrome affiche automatiquement "Ajouter a l'ecran d'accueil"
-
-## Stack
-
-- React 19 + TypeScript + Vite + Tailwind CSS 4
-- Fabric.js 7 (canvas) + perfect-freehand (pinceaux)
-- Zustand 5 (state) + React Router 7
-- Supabase (auth + PostgreSQL) + IndexedDB fallback
-- Iconify API (200k+ stickers)
-
-## Build local
+## Installation
 
 ```bash
-npm install
-npm run dev       # Dev server avec HMR
-npm run build     # Build production dans dist/
-npm run preview   # Previsualiser le build
+git clone <dépôt> atelier-de-mode && cd atelier-de-mode
+npm ci
+npm run build
+cp .env.example .env    # puis remplir
+npm start
 ```
 
-## Base de donnees
+## Configuration (`.env`)
 
-Schema SQL dans `supabase/schema.sql`. A executer dans Supabase SQL Editor :
-- Table `profiles` (profils enfants lies a un compte parent)
-- Table `designs` (creations par profil)
-- Row Level Security active
+| Variable | Rôle | Requis |
+|---|---|---|
+| `APP_PASSWORD` | Mot de passe de connexion | Oui |
+| `SESSION_SECRET` | Chaîne aléatoire longue, signe la session | Oui |
+| `PORT` | Port d'écoute (3000 par défaut) | Non |
+| `DATA_DIR` | Dossier de la base et des fichiers (`./data` par défaut) | Non |
 
-## Ajouter du contenu
+Les clés des services d'IA s'ajouteront ici à la phase 7.
 
-- **Gabarits vetements** : `src/features/garments/templates.ts` — ajouter un objet avec zones SVG
-- **Motifs decoratifs** : `src/features/tools/shapeData.ts` — ajouter un path SVG 100x100
-- **Formes geometriques** : `src/features/tools/shapes/shapeGeometry.ts`
-- **Pinceaux** : `src/features/tools/brushes/brushData.ts`
-- **Palettes couleurs** : `src/features/tools/colors/palettes.ts`
-- **Polices** : `src/features/tools/text/fontData.ts` — Google Fonts
-- **Templates texte** : `src/features/tools/text/textTemplates.ts`
-- **Templates demarrage** : `src/features/home/starterTemplates.ts`
+## Lancement permanent (systemd)
+
+```ini
+# /etc/systemd/system/atelier-de-mode.service
+[Unit]
+Description=Atelier de Mode
+After=network.target
+
+[Service]
+WorkingDirectory=/srv/atelier-de-mode
+EnvironmentFile=/srv/atelier-de-mode/.env
+ExecStart=/usr/bin/node dist-server/index.js
+Restart=on-failure
+User=atelier
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Avec pm2 : `pm2 start dist-server/index.js --name atelier-de-mode`.
+
+## Proxy inverse (exemple Caddy)
+
+```
+atelier.exemple.com {
+    reverse_proxy localhost:3000
+}
+```
+
+## Sauvegarde
+
+Tout l'état est dans `DATA_DIR` : `atelier.db` et `files/`. Sauvegarder ce dossier suffit. Pour une copie cohérente pendant que le serveur tourne : `sqlite3 data/atelier.db ".backup sauvegarde.db"`.
+
+## Mise à jour
+
+```bash
+git pull && npm ci && npm run build && sudo systemctl restart atelier-de-mode
+```
+
+## Ancienne application
+
+L'éditeur pour enfants est toujours déployé par Vercel depuis la branche `master` (fashion-studio-peach.vercel.app). Il le reste tant que `refonte` n'est pas fusionnée dans `master`.

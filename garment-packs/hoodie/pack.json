@@ -1,0 +1,17 @@
+{
+  "id": "hoodie",
+  "family": "knit",
+  "order": 1,
+  "labels": {
+    "fr": "Sweat à capuche",
+    "en": "Hoodie"
+  },
+  "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+  ],
+  "baseSize": "M"
+}

@@ -1,0 +1,163 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Spike — vector editor (Paper.js)</title>
+<style>
+  body { margin: 0; font: 14px system-ui; display: flex; flex-direction: column; height: 100vh; }
+  #bar { display: flex; gap: 6px; padding: 8px; border-bottom: 1px solid #ddd; align-items: center; }
+  button[aria-pressed="true"] { background: #1c1917; color: #fff; }
+  canvas { flex: 1; width: 100%; touch-action: none; background: #fafaf9; }
+</style>
+<div id="bar">
+  <button data-tool="pen">Plume</button>
+  <button data-tool="edit">Nœuds</button>
+  <button data-tool="fill">Couleur</button>
+  <button data-tool="freehand">Main levée</button>
+  <input id="color" type="color" value="#e11d48" />
+  <button id="mirror">Symétrie</button>
+  <button id="undo">Annuler</button>
+  <button id="export">Exporter SVG</button>
+  <span id="hint"></span>
+</div>
+<canvas id="c" resize></canvas>
+<script src="/node_modules/paper/dist/paper-core.js"></script>
+<script type="module">
+  import { getStroke } from '/node_modules/perfect-freehand/dist/esm/index.mjs';
+
+  const canvas = document.getElementById('c');
+  paper.setup(canvas);
+  const { Path, Point, Tool, project, view } = paper;
+
+  // --- Template: each zone is a path whose SVG id starts with "zone-" ---
+  const template = await (await fetch('/pdf/tshirt.svg')).text();
+  const garment = project.importSVG(template, { expandShapes: true });
+  garment.position = new Point(300, 280);
+  const zones = () => project.getItems({ class: Path, name: /^zone-/ });
+
+  // --- Undo: snapshots of the whole project ---
+  const history = [project.exportJSON()];
+  const commit = () => history.push(project.exportJSON());
+  const undo = () => {
+    if (history.length < 2) return;
+    history.pop();
+    project.clear();
+    project.importJSON(history[history.length - 1]);
+  };
+
+  // --- Pen: click adds a corner, click-drag adds a smooth point, Enter ends, click on start closes ---
+  let drawing = null;
+  const pen = new Tool();
+  pen.onMouseDown = (e) => {
+    if (drawing && drawing.segments.length > 1 && drawing.firstSegment.point.getDistance(e.point) < 8) {
+      drawing.closed = true;
+      drawing.selected = false;
+      drawing = null;
+      return commit();
+    }
+    if (!drawing) drawing = new Path({ strokeColor: '#1c1917', strokeWidth: 2, name: 'drawn' });
+    drawing.add(e.point);
+    drawing.selected = true;
+  };
+  pen.onMouseDrag = (e) => {
+    const segment = drawing.lastSegment;
+    segment.handleOut = e.point.subtract(segment.point);
+    segment.handleIn = segment.handleOut.multiply(-1);
+  };
+  pen.onKeyDown = (e) => {
+    if (e.key === 'enter' && drawing) {
+      drawing.selected = false;
+      drawing = null;
+      commit();
+    }
+  };
+
+  // --- Node editing: click selects a path, drag moves an anchor or a handle ---
+  let grabbed = null;
+  const edit = new Tool();
+  edit.onMouseDown = (e) => {
+    const hit = project.hitTest(e.point, { segments: true, handles: true, stroke: true, fill: true, tolerance: 6 });
+    project.deselectAll();
+    grabbed = null;
+    if (!hit) return;
+    hit.item.fullySelected = true;
+    if (hit.type === 'segment' || hit.type === 'handle-in' || hit.type === 'handle-out') grabbed = hit;
+  };
+  edit.onMouseDrag = (e) => {
+    if (!grabbed) return;
+    if (grabbed.type === 'segment') grabbed.segment.point = grabbed.segment.point.add(e.delta);
+    else if (grabbed.type === 'handle-in') grabbed.segment.handleIn = grabbed.segment.handleIn.add(e.delta);
+    else grabbed.segment.handleOut = grabbed.segment.handleOut.add(e.delta);
+  };
+  edit.onMouseUp = () => grabbed && commit();
+
+  // --- Fill a zone ---
+  const fill = new Tool();
+  fill.onMouseDown = (e) => {
+    const hit = project.hitTest(e.point, { fill: true });
+    if (!hit) return;
+    hit.item.fillColor = document.getElementById('color').value;
+    commit();
+  };
+
+  // --- Freehand with pen pressure: native pointer events, outline from perfect-freehand ---
+  let stroke = null;
+  const toProject = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    return view.viewToProject(new Point(e.clientX - rect.left, e.clientY - rect.top));
+  };
+  canvas.addEventListener('pointerdown', (e) => {
+    if (active !== 'freehand') return;
+    const p = toProject(e);
+    stroke = [[p.x, p.y, e.pressure]];
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!stroke) return;
+    for (const c of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) {
+      const p = toProject(c);
+      stroke.push([p.x, p.y, c.pressure]);
+    }
+  });
+  canvas.addEventListener('pointerup', () => {
+    if (!stroke) return;
+    const outline = getStroke(stroke, { size: 12, thinning: 0.7, simulatePressure: false });
+    new Path({ segments: outline, closed: true, fillColor: '#1c1917', name: 'freehand' });
+    stroke = null;
+    commit();
+  });
+
+  // --- Symmetry: mirror the selected open path around its last point's vertical axis and join ---
+  const mirror = () => {
+    const half = project.selectedItems.find((item) => item instanceof Path && !item.closed);
+    if (!half) return;
+    const axis = half.lastSegment.point.x;
+    const other = half.clone();
+    other.scale(-1, 1, new Point(axis, half.lastSegment.point.y));
+    other.reverse();
+    half.join(other, 1);
+    half.closed = true;
+    half.fullySelected = false;
+    commit();
+  };
+
+  // --- Wiring ---
+  const tools = { pen, edit, fill, freehand: new Tool() };
+  let active = 'edit';
+  const activate = (name) => {
+    active = name;
+    tools[name].activate();
+    for (const b of document.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed', b.dataset.tool === name);
+  };
+  for (const b of document.querySelectorAll('[data-tool]')) b.onclick = () => activate(b.dataset.tool);
+  document.getElementById('mirror').onclick = mirror;
+  document.getElementById('undo').onclick = undo;
+  const exportSVG = () => {
+    project.deselectAll();
+    return project.exportSVG({ asString: true, bounds: 'content' });
+  };
+  document.getElementById('export').onclick = () => {
+    const url = URL.createObjectURL(new Blob([exportSVG()], { type: 'image/svg+xml' }));
+    Object.assign(document.createElement('a'), { href: url, download: 'croquis.svg' }).click();
+  };
+  activate('edit');
+
+  window.spike = { paper, zones, exportSVG, undo, ready: true };
+</script>

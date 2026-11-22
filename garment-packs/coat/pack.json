@@ -1,0 +1,17 @@
+{
+  "id": "coat",
+  "family": "outerwear",
+  "order": 8,
+  "labels": {
+    "fr": "Manteau",
+    "en": "Coat"
+  },
+  "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+  ],
+  "baseSize": "M"
+}

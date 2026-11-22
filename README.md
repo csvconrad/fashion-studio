@@ -1,73 +1,45 @@
-# React + TypeScript + Vite
+# Atelier de Mode
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Outil de création de vêtements de bout en bout pour une créatrice indépendante : de l'idée au dossier envoyé à l'atelier de confection.
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```
+Idées → Croquis → Coloris → Matières → Mesures → Coûts et prix → Fiche technique → Patron
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Chaque donnée est saisie une seule fois. Changer un tissu dans la nomenclature met à jour le coût de revient, le prix de vente et la fiche technique.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## À qui s'adresse l'outil
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Une créatrice débutante qui lance sa marque et fait fabriquer ses vêtements par des ateliers, au Québec ou à l'étranger. L'outil explique le vocabulaire du métier au fil de l'eau et sort des documents qu'un atelier accepte tels quels.
+
+## Démarrage
+
+```bash
+npm install
+cp .env.example .env   # mot de passe et secret de session
+npm run dev            # interface + serveur, sur http://localhost:5173
+npm test               # tests (calculs, conversions, données)
+npm run lint
+npm run build
+npm run e2e              # parcours complet dans Chrome, après npm run build
 ```
+
+L'application tourne sur votre propre serveur : un processus Node, une base SQLite, un dossier de fichiers. Voir [DEPLOYMENT.md](DEPLOYMENT.md).
+
+## Documentation
+
+| Fichier | Contenu |
+|---|---|
+| [docs/VISION.md](docs/VISION.md) | Utilisatrice, créneau, étude de marché |
+| [docs/MODULES.md](docs/MODULES.md) | Ce que fait chaque module |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Pile technique, structure, décisions |
+| [docs/DONNEES.md](docs/DONNEES.md) | Modèle de données, paquets de vêtements |
+| [docs/COUTS.md](docs/COUTS.md) | Formules de coûts et de prix, exemples chiffrés |
+| [docs/FICHE-TECHNIQUE.md](docs/FICHE-TECHNIQUE.md) | Contenu de la fiche technique, page par page |
+| [docs/GLOSSAIRE.md](docs/GLOSSAIRE.md) | Vocabulaire français / anglais |
+| [ROADMAP.md](ROADMAP.md) | Phases et avancement |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Mise en ligne |
+
+## Historique
+
+Ce dépôt contenait auparavant un éditeur de dessin pour enfants. Il est conservé sous l'étiquette git `archive/atelier-enfants`.

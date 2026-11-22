@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420">
+  <g fill="#f5f5f4" stroke="#1c1917" stroke-width="2" stroke-linejoin="round">
+    <path id="zone-sleeve-left" data-zone="sleeve-left" d="M110 40 L30 90 L60 150 L110 120 Z"/>
+    <path id="zone-sleeve-right" data-zone="sleeve-right" d="M290 40 L370 90 L340 150 L290 120 Z"/>
+    <path id="zone-body" data-zone="body" d="M110 40 C140 30 150 28 160 26 C175 58 225 58 240 26 C250 28 260 30 290 40 L290 390 L110 390 Z"/>
+    <path id="zone-neckband" data-zone="neckband" d="M160 26 C175 58 225 58 240 26 L232 24 C220 48 180 48 168 24 Z" fill="#d6d3d1"/>
+  </g>
+  <path d="M112 378 L288 378" stroke="#1c1917" stroke-width="1" stroke-dasharray="5 4" fill="none"/>
+</svg>

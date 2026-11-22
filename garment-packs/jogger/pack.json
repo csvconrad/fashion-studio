@@ -1,0 +1,17 @@
+{
+  "id": "jogger",
+  "family": "knit",
+  "order": 2,
+  "labels": {
+    "fr": "Jogging",
+    "en": "Joggers"
+  },
+  "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+  ],
+  "baseSize": "M"
+}

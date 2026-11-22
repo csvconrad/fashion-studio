@@ -1,0 +1,17 @@
+{
+  "id": "jacket",
+  "family": "outerwear",
+  "order": 7,
+  "labels": {
+    "fr": "Veste",
+    "en": "Jacket"
+  },
+  "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+  ],
+  "baseSize": "M"
+}
