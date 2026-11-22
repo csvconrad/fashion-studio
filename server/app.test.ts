@@ -1,3 +1,6 @@
+import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { createApp } from './app.ts';
 import { openDb } from './db.ts';
@@ -23,6 +26,7 @@ const style = {
 let app: ReturnType<typeof createApp>;
 let cookie: string;
 let clock: Date;
+let filesDir: string;
 
 const call = (method: string, path: string, body?: unknown, auth = true) =>
   app.request(path, {
@@ -33,7 +37,8 @@ const call = (method: string, path: string, body?: unknown, auth = true) =>
 
 beforeEach(async () => {
   clock = new Date('2026-11-22T10:00:00.000Z');
-  app = createApp({ db: openDb(':memory:'), password: 'secret-pw', secret: 'test-secret', now: () => clock });
+  filesDir = mkdtempSync(join(tmpdir(), 'atelier-test-'));
+  app = createApp({ db: openDb(':memory:'), filesDir, password: 'secret-pw', secret: 'test-secret', now: () => clock });
   const login = await call('POST', '/api/login', { password: 'secret-pw' }, false);
   cookie = login.headers.get('set-cookie')!.split(';')[0];
 });
@@ -104,5 +109,58 @@ describe('data', () => {
     await call('DELETE', `/api/data/brand/${BRAND}`);
     expect(await (await call('GET', '/api/data/collection')).json()).toEqual([]);
     expect((await call('GET', `/api/data/style/${STYLE}`)).status).toBe(404);
+  });
+});
+
+describe('files and boards', () => {
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+  const upload = (type: string, body: Uint8Array, auth = true) =>
+    app.request('/api/files', { method: 'POST', headers: { 'content-type': type, ...(auth ? { cookie } : {}) }, body });
+  const item = (id: string, ownerId: string, content: string) =>
+    call('PUT', `/api/data/boardItem/${id}`, { ownerId, kind: 'image', content, label: '', x: 0, y: 0, w: 200, h: 200, z: 1 });
+  const ITEM_A = '44444444-4444-4444-8444-444444444444';
+  const ITEM_B = '55555555-5555-4555-8555-555555555555';
+
+  test('stores images, refuses other types and anonymous access', async () => {
+    expect((await upload('image/png', PNG, false)).status).toBe(401);
+    expect((await upload('image/svg+xml', PNG)).status).toBe(415);
+    expect((await upload('image/png', new Uint8Array())).status).toBe(400);
+
+    const { url } = (await (await upload('image/png', PNG)).json()) as { url: string };
+    expect(url).toMatch(/^\/api\/files\/[\w-]+\.png$/);
+    const served = await call('GET', url);
+    expect(served.headers.get('content-type')).toBe('image/png');
+    expect(new Uint8Array(await served.arrayBuffer())).toEqual(PNG);
+    expect((await call('GET', url, undefined, false)).status).toBe(401);
+    expect((await call('GET', '/api/files/..%2Fatelier.db')).status).toBe(404);
+  });
+
+  test('a board item belongs to a collection or a style, and its file is deleted with its last reference', async () => {
+    await call('PUT', `/api/data/brand/${BRAND}`, brand);
+    await call('PUT', `/api/data/collection/${COLLECTION}`, collection);
+    await call('PUT', `/api/data/style/${STYLE}`, style);
+    const { url } = (await (await upload('image/png', PNG)).json()) as { url: string };
+    const file = join(filesDir, url.split('/').pop()!);
+
+    expect((await item(ITEM_A, BRAND, url)).status).toBe(400);
+    expect((await item(ITEM_A, COLLECTION, url)).status).toBe(200);
+    expect((await item(ITEM_B, STYLE, url)).status).toBe(200);
+    expect(await (await call('GET', `/api/data/boardItem?ownerId=${STYLE}`)).json()).toHaveLength(1);
+
+    await call('DELETE', `/api/data/boardItem/${ITEM_A}`);
+    expect(existsSync(file)).toBe(true);
+    await call('DELETE', `/api/data/collection/${COLLECTION}`);
+    expect(await (await call('GET', '/api/data/boardItem')).json()).toEqual([]);
+    expect(readdirSync(filesDir)).toEqual([]);
+  });
+
+  test('replacing the image of a record deletes the old file', async () => {
+    await call('PUT', `/api/data/brand/${BRAND}`, brand);
+    await call('PUT', `/api/data/collection/${COLLECTION}`, collection);
+    const first = (await (await upload('image/png', PNG)).json()) as { url: string };
+    const second = (await (await upload('image/png', PNG)).json()) as { url: string };
+    await item(ITEM_A, COLLECTION, first.url);
+    await item(ITEM_A, COLLECTION, second.url);
+    expect(readdirSync(filesDir)).toEqual([second.url.split('/').pop()]);
   });
 });

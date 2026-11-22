@@ -1,18 +1,23 @@
-import { useState, type FormEvent } from 'react';
+import { Suspense, lazy, useState, type FormEvent } from 'react';
 import { Link, NavLink, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { deleteRecord, useRecord, type Entity } from '../../core/data/index.ts';
 import { garmentLabel } from '../../core/garments/index.ts';
 import { useLocale, useT } from '../../core/i18n/index.ts';
 import { Button, Notice, PageHeader, QueryState } from '../../ui/index.tsx';
+import { ColorwaysStep } from '../colorways/ColorwaysStep.tsx';
+import { Board } from '../ideas/Board.tsx';
 import { StyleFields } from './StyleFields.tsx';
 import { saveStyle, type StyleValues } from './values.ts';
+
+// The drawing engine is large; it is loaded when the sketch step is first opened.
+const SketchStep = lazy(() => import('../sketch/SketchStep.tsx').then((module) => ({ default: module.SketchStep })));
 
 /** Steps of a style, in workflow order. `phase` is the roadmap phase that delivers the step. */
 const STEPS = [
   { id: 'overview', phase: null },
-  { id: 'ideas', phase: 2 },
-  { id: 'sketch', phase: 3 },
-  { id: 'colorways', phase: 3 },
+  { id: 'ideas', phase: null },
+  { id: 'sketch', phase: null },
+  { id: 'colorways', phase: null },
   { id: 'materials', phase: 4 },
   { id: 'measurements', phase: 4 },
   { id: 'costing', phase: 5 },
@@ -21,7 +26,7 @@ const STEPS = [
   { id: 'tracking', phase: 9 },
 ] as const;
 
-type UpcomingStep = Exclude<(typeof STEPS)[number]['id'], 'overview'>;
+type UpcomingStep = Extract<(typeof STEPS)[number], { phase: number }>['id'];
 
 function Overview({ style }: { style: Entity<'style'> }) {
   const t = useT();
@@ -140,11 +145,15 @@ export function StylePage() {
           ))}
         </ol>
       </nav>
-      {step.id === 'overview' ? (
-        <Overview key={current.id} style={current} />
-      ) : (
-        <Upcoming step={step.id} phase={step.phase} />
+      {step.id === 'overview' && <Overview key={current.id} style={current} />}
+      {step.id === 'ideas' && <Board key={current.id} ownerId={current.id} />}
+      {step.id === 'sketch' && (
+        <Suspense fallback={<QueryState loading failed={false} />}>
+          <SketchStep key={current.id} style={current} />
+        </Suspense>
       )}
+      {step.id === 'colorways' && <ColorwaysStep key={current.id} style={current} />}
+      {step.phase !== null && <Upcoming step={step.id} phase={step.phase} />}
     </>
   );
 }

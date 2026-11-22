@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'vitest';
+import { applyColorway, resolveFills, technicalDrawing, zoneIdFromLabel } from './colorway.ts';
 import { memoryStore } from './data/store.ts';
-import { garmentPacks, garmentLabel } from './garments/index.ts';
+import { garmentPacks, garmentLabel, loadFlat, zoneLabel } from './garments/index.ts';
 import { en } from './i18n/en.ts';
 import { fr } from './i18n/fr.ts';
 import { glossary } from './i18n/glossary.ts';
 import { translate } from './i18n/index.ts';
+import { extractPalette, readableOn } from './palette.ts';
 import { parseSizes, suggestStyleCode } from './styles.ts';
 import { formatLength, formatMoney, formatPercent, parseLength } from './units.ts';
 
@@ -117,5 +119,102 @@ describe('memory store', () => {
 
     await store.remove('brand', BRAND);
     expect(await store.list('collection')).toEqual([]);
+  });
+});
+
+describe('garment flats', () => {
+  test('every zone drawn in a flat has a label in its pack, and both views share the zones they have in common', async () => {
+    for (const pack of garmentPacks) {
+      for (const view of ['front', 'back']) {
+        const svg = await loadFlat(pack.id, view);
+        if (!svg) continue;
+        const ids = [...svg.matchAll(/id="(zone-[a-z0-9-]+)"/g)].map((match) => match[1]);
+        expect(new Set(ids).size, `${pack.id}/${view} has duplicate zone ids`).toBe(ids.length);
+        for (const id of ids) expect(pack.zones[id], `${pack.id}/${view} ${id}`).toBeDefined();
+      }
+    }
+    expect(await loadFlat('coat', 'front')).toBeNull();
+  });
+
+  test('names a zone from the user label, then the pack, then the id', () => {
+    expect(zoneLabel({ id: 'zone-body', label: 'Devant' }, 'tshirt', 'fr')).toBe('Devant');
+    expect(zoneLabel({ id: 'zone-body', label: '' }, 'tshirt', 'en')).toBe('Body');
+    expect(zoneLabel({ id: 'zone-empiecement', label: '' }, 'tshirt', 'fr')).toBe('empiecement');
+  });
+});
+
+describe('palette', () => {
+  const pixels = (...groups: [number, number, number, number, number][]) =>
+    groups.flatMap(([r, g, b, a, n]) => Array.from({ length: n }, () => [r, g, b, a]).flat());
+
+  test('finds the dominant colours, most frequent first, ignoring transparent pixels', () => {
+    const image = pixels([255, 0, 0, 255, 60], [0, 0, 255, 255, 30], [0, 255, 0, 0, 500]);
+    expect(extractPalette(image, 2)).toEqual(['#ff0000', '#0000ff']);
+    expect(extractPalette(image, 5)).toEqual(['#ff0000', '#0000ff']);
+    expect(extractPalette(pixels([0, 0, 0, 0, 10]))).toEqual([]);
+  });
+
+  test('picks a readable text colour', () => {
+    expect(readableOn('#ffffff')).toBe('#000000');
+    expect(readableOn('#1c1917')).toBe('#ffffff');
+  });
+});
+
+describe('colorway', () => {
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><g><path id="zone-body" d="M0 0Z" fill="#ffffff" stroke="#000"/>' +
+    '<path id="zone-body-2" d="M0 0Z"/><path id="zone-hem" d="M0 0Z" fill="none"/></g></svg>';
+  const plain = (color: string) => ({ color, pattern: 'none' as const, second: '#ffffff', scale: 1 });
+
+  test('fills only the named zones', () => {
+    const out = applyColorway(svg, { 'zone-body': plain('#e11d48') });
+    expect(out).toContain('<path id="zone-body" d="M0 0Z" stroke="#000" fill="#e11d48"/>');
+    expect(out).toContain('<path id="zone-body-2" d="M0 0Z"/>');
+    expect(out).toContain('<path id="zone-hem" d="M0 0Z" fill="none"/>');
+  });
+
+  test('adds a fill to a zone that had none and defines patterns once', () => {
+    const out = applyColorway(svg, {
+      'zone-body-2': plain('#111111'),
+      'zone-hem': { color: '#000000', pattern: 'stripes', second: '#ffffff', scale: 2 },
+    });
+    expect(out).toContain('<path id="zone-body-2" d="M0 0Z" fill="#111111"/>');
+    expect(out).toContain('<path id="zone-hem" d="M0 0Z" fill="url(#cw-zone-hem)"/>');
+    expect(out).toContain('<defs><pattern id="cw-zone-hem" width="48" height="48"');
+    expect(out.match(/<defs>/g)).toHaveLength(1);
+  });
+
+  test('ignores zones that the sketch does not have', () => {
+    expect(applyColorway(svg, { 'zone-gone': plain('#000000') })).toBe(svg);
+  });
+
+  test('resolves colour ids, dropping unset and deleted colours', () => {
+    const A = '11111111-1111-4111-8111-111111111111';
+    const B = '22222222-2222-4222-8222-222222222222';
+    const zone = (colorId: string | null, pattern: 'none' | 'dots', secondColorId: string | null) => ({ colorId, pattern, secondColorId, scale: 1 });
+    const fills = resolveFills(
+      { zones: { 'zone-a': zone(A, 'dots', B), 'zone-b': zone(null, 'none', null), 'zone-c': zone(B, 'none', null), 'zone-d': zone(A, 'dots', B.replace('2', '9')) } },
+      [{ id: A, hex: '#aa0000' }],
+    );
+    expect(fills).toEqual({
+      // The second colour B was deleted: the zone falls back to a plain fill.
+      'zone-a': { color: '#aa0000', pattern: 'none', second: '#ffffff', scale: 1 },
+      'zone-d': { color: '#aa0000', pattern: 'none', second: '#ffffff', scale: 1 },
+    });
+  });
+
+  test('keeps only the technical drawing of an exported sketch', () => {
+    const layered =
+      '<svg viewBox="0 0 1 1"><g data-paper-layer="" id="garment"><g><path id="zone-a"/></g></g>' +
+      '<g data-paper-layer="" id="sketch"><path d="M0 0"/></g><g id="notes"><g><text>Note</text></g></g></svg>';
+    expect(technicalDrawing(layered)).toBe('<svg viewBox="0 0 1 1"><g data-paper-layer="" id="garment"><g><path id="zone-a"/></g></g></svg>');
+    const template = '<svg viewBox="0 0 1 1"><path id="zone-a"/></svg>';
+    expect(technicalDrawing(template)).toBe(template);
+  });
+
+  test('builds unique zone ids from labels', () => {
+    expect(zoneIdFromLabel('Empiècement dos', [])).toBe('zone-empiecement-dos');
+    expect(zoneIdFromLabel('Corps', ['zone-corps', 'zone-corps-2'])).toBe('zone-corps-3');
+    expect(zoneIdFromLabel('***', [])).toBe('zone-zone');
   });
 });

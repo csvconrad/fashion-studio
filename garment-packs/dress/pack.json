@@ -13,5 +13,15 @@
     "L",
     "XL"
   ],
-  "baseSize": "M"
+  "baseSize": "M",
+  "zones": {
+    "zone-bodice": {
+      "fr": "Corsage",
+      "en": "Bodice"
+    },
+    "zone-skirt": {
+      "fr": "Jupe",
+      "en": "Skirt"
+    }
+  }
 }

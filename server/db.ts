@@ -42,13 +42,25 @@ export function openDb(path: string) {
     return rows.map((row) => JSON.parse(row.data));
   }
 
-  function removeTree(collection: CollectionName, id: string): void {
+  const selectReference = sqlite.prepare<[string], { found: number }>(
+    'SELECT 1 AS found FROM records WHERE instr(data, ?) > 0 LIMIT 1',
+  );
+
+  /** Removes the record and its descendants; appends their raw JSON to `removed`. */
+  function removeTree(collection: CollectionName, id: string, removed: string[]): void {
     for (const child of childrenOf(collection)) {
       const rows = list(child.collection, { key: child.key, value: id }) as { id: string }[];
-      for (const row of rows) removeTree(child.collection, row.id);
+      for (const row of rows) removeTree(child.collection, row.id, removed);
     }
+    const row = selectOne.get(collection, id);
+    if (row) removed.push(row.data);
     deleteOne.run(collection, id);
   }
+  const removeAll = sqlite.transaction((collection: CollectionName, id: string) => {
+    const removed: string[] = [];
+    removeTree(collection, id, removed);
+    return removed;
+  });
 
   return {
     list,
@@ -59,8 +71,10 @@ export function openDb(path: string) {
     put(collection: CollectionName, record: { id: string; createdAt: string; updatedAt: string }): void {
       upsert.run(collection, record.id, JSON.stringify(record), record.createdAt, record.updatedAt);
     },
-    /** Deletes a record and everything that belongs to it. */
-    remove: sqlite.transaction(removeTree),
+    /** Deletes a record and everything that belongs to it. Returns the raw JSON of what was deleted. */
+    remove: (collection: CollectionName, id: string): string[] => removeAll(collection, id),
+    /** Whether any record contains this text. */
+    references: (text: string): boolean => selectReference.get(text) !== undefined,
     close: () => sqlite.close(),
   };
 }

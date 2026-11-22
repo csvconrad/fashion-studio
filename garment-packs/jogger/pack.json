@@ -13,5 +13,6 @@
     "L",
     "XL"
   ],
-  "baseSize": "M"
+  "baseSize": "M",
+  "zones": {}
 }

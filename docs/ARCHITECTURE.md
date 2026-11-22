@@ -54,6 +54,17 @@ Côté serveur, chaque entité est un document JSON validé par son schéma Zod 
 
 Tous les calculs métier (coûts, prix, gradation, conversions d'unités et de devises) sont des fonctions pures dans `src/core/`, testées avec les exemples de `docs/COUTS.md`. L'interface et le générateur de fiche technique appellent les mêmes fonctions.
 
+## Éditeur de croquis
+
+`src/modules/sketch/engine.ts` contient tout le dessin : un projet Paper.js à trois calques, les outils, la sélection et l'historique d'annulation. Il ne connaît pas React ; `SketchStep.tsx` l'affiche et enregistre le document 1,2 seconde après la dernière modification, puis à la fermeture.
+
+- Planche fixe de 800 × 900 unités ; la ligne centrale (x = 400) sert d'axe à la symétrie.
+- La main levée lit les événements `pointer` natifs pour la pression du stylet et confie le tracé à `perfect-freehand`.
+- Le code de l'éditeur est chargé à la première ouverture de l'étape Croquis, pas au démarrage.
+- Sur téléphone, l'étape affiche le croquis enregistré sans l'éditeur.
+
+Les coloris n'utilisent pas Paper.js : `applyColorway` travaille sur le texte du SVG exporté, ce qui permettra de l'appeler tel quel côté serveur pour la fiche technique. Les aperçus passent par `<img>`, qui n'exécute aucun script contenu dans un SVG.
+
 ## Internationalisation
 
 Dictionnaires français et anglais dans `src/core/i18n`. `t(clé)` suit la langue de l'interface ; `translate(langue, clé)` sert à la fiche technique, dont la langue est choisie à l'export.

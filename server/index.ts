@@ -13,9 +13,10 @@ if (!password || !secret) {
 }
 
 const dataDir = resolve(process.env.DATA_DIR ?? './data');
-mkdirSync(join(dataDir, 'files'), { recursive: true });
+const filesDir = join(dataDir, 'files');
+mkdirSync(filesDir, { recursive: true });
 
-const app = createApp({ db: openDb(join(dataDir, 'atelier.db')), password, secret });
+const app = createApp({ db: openDb(join(dataDir, 'atelier.db')), filesDir, password, secret });
 
 // In production the server also serves the built interface.
 const webRoot = resolve('./dist');

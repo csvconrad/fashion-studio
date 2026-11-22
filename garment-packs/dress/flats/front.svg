@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900">
+  <path id="zone-skirt" d="M 305 400 L 495 400 L 590 780 C 500 800 300 800 210 780 Z" fill="#ffffff" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path id="zone-bodice" d="M 345 150 L 310 160 C 312 215 300 250 290 285 L 305 400 L 495 400 L 510 285 C 500 250 488 215 490 160 L 455 150 C 445 215 355 215 345 150 Z" fill="#ffffff" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M 214 767 C 300 787 500 787 586 767" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
+  <path d="M 352 290 L 362 398" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M 448 290 L 438 398" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

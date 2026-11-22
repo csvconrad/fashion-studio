@@ -60,15 +60,113 @@ export const styleSchema = z
     message: 'sizeRange must not contain duplicates',
   });
 
-type ParentRef = { collection: CollectionName; key: string } | null;
+export const BOARD_ITEM_KINDS = ['image', 'note', 'link', 'color'] as const;
+export const SKETCH_VIEWS = ['front', 'back', 'detail'] as const;
+export const ZONE_PATTERNS = ['none', 'stripes', 'dots', 'checks'] as const;
+export const PLACEMENT_TECHNIQUES = ['screenPrint', 'embroidery', 'heatTransfer', 'digitalPrint', 'patch'] as const;
 
+const hex = z.string().regex(/^#[0-9a-f]{6}$/);
+/** Path of a file stored by the server, or empty. */
+const fileUrl = z.string().regex(/^(\/api\/files\/[\w-]+\.[a-z0-9]+)?$/);
+
+/** A colour of the brand library. `reference` is free text, e.g. a Pantone or supplier code. */
+export const colorSchema = z.object({
+  ...record,
+  brandId: z.uuid(),
+  name,
+  hex,
+  reference: z.string().max(60),
+});
+
+/**
+ * An element of an ideas board. The board belongs to a collection or to a style (`ownerId`).
+ * `content` is the file path of an image, the text of a note, the URL of a link or the hex of a colour.
+ */
+export const boardItemSchema = z.object({
+  ...record,
+  ownerId: z.uuid(),
+  kind: z.enum(BOARD_ITEM_KINDS),
+  content: z.string().max(4000),
+  label: z.string().max(200),
+  x: z.number().finite(),
+  y: z.number().finite(),
+  w: z.number().min(20).max(4000),
+  h: z.number().min(20).max(4000),
+  z: z.number().int(),
+});
+
+const zoneId = z.string().regex(/^zone-[a-z0-9-]+$/).max(60);
+
+/**
+ * One drawing of a style. `doc` is the editable document (Paper.js JSON) and the source of truth;
+ * `svg` and `zones` are derived from it at every save, for display outside the editor.
+ */
+export const sketchSchema = z.object({
+  ...record,
+  styleId: z.uuid(),
+  view: z.enum(SKETCH_VIEWS),
+  name: z.string().max(80),
+  doc: z.string().max(8_000_000),
+  svg: z.string().max(8_000_000),
+  zones: z.array(z.object({ id: zoneId, label: z.string().max(60) })).max(100),
+  order: z.number().int(),
+});
+
+const zoneFillSchema = z.object({
+  colorId: z.uuid().nullable(),
+  pattern: z.enum(ZONE_PATTERNS),
+  secondColorId: z.uuid().nullable(),
+  scale: z.number().min(0.2).max(5),
+});
+
+/** A print or embroidery placed on a view. Position and size are fractions of the artboard width. */
+const placementSchema = z.object({
+  id: z.uuid(),
+  name: z.string().max(80),
+  technique: z.enum(PLACEMENT_TECHNIQUES),
+  view: z.enum(['front', 'back']),
+  fileUrl,
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  size: z.number().min(0.02).max(1),
+  /** Real dimensions, in tenths of a millimetre. */
+  width: z.number().int().min(0),
+  height: z.number().int().min(0),
+  note: z.string().max(500),
+});
+
+export const colorwaySchema = z.object({
+  ...record,
+  styleId: z.uuid(),
+  name,
+  zones: z.record(zoneId, zoneFillSchema),
+  placements: z.array(placementSchema).max(30),
+  order: z.number().int(),
+});
+
+export type ZoneFill = z.infer<typeof zoneFillSchema>;
+export type Placement = z.infer<typeof placementSchema>;
+
+type ParentRef = { collection: CollectionName; key: string };
+
+// `parents` lists the collections a record may belong to; it must belong to one of them.
 export const entities = {
-  brand: { schema: brandSchema, parent: null as ParentRef },
-  collection: { schema: collectionSchema, parent: { collection: 'brand', key: 'brandId' } as ParentRef },
-  style: { schema: styleSchema, parent: { collection: 'collection', key: 'collectionId' } as ParentRef },
+  brand: { schema: brandSchema, parents: [] as ParentRef[] },
+  collection: { schema: collectionSchema, parents: [{ collection: 'brand', key: 'brandId' }] as ParentRef[] },
+  style: { schema: styleSchema, parents: [{ collection: 'collection', key: 'collectionId' }] as ParentRef[] },
+  color: { schema: colorSchema, parents: [{ collection: 'brand', key: 'brandId' }] as ParentRef[] },
+  boardItem: {
+    schema: boardItemSchema,
+    parents: [
+      { collection: 'collection', key: 'ownerId' },
+      { collection: 'style', key: 'ownerId' },
+    ] as ParentRef[],
+  },
+  sketch: { schema: sketchSchema, parents: [{ collection: 'style', key: 'styleId' }] as ParentRef[] },
+  colorway: { schema: colorwaySchema, parents: [{ collection: 'style', key: 'styleId' }] as ParentRef[] },
 };
 
-export type CollectionName = 'brand' | 'collection' | 'style';
+export type CollectionName = 'brand' | 'collection' | 'style' | 'color' | 'boardItem' | 'sketch' | 'colorway';
 export type Entity<K extends CollectionName> = z.infer<(typeof entities)[K]['schema']>;
 export type EntityInput<K extends CollectionName> = Omit<Entity<K>, 'createdAt' | 'updatedAt'>;
 export type Filter = { key: string; value: string };
@@ -78,14 +176,15 @@ export function isCollectionName(value: string): value is CollectionName {
 }
 
 export function childrenOf(parent: CollectionName): { collection: CollectionName; key: string }[] {
-  return (Object.keys(entities) as CollectionName[]).flatMap((collection) => {
-    const ref = entities[collection].parent;
-    return ref && ref.collection === parent ? [{ collection, key: ref.key }] : [];
-  });
+  return (Object.keys(entities) as CollectionName[]).flatMap((collection) =>
+    entities[collection].parents
+      .filter((ref) => ref.collection === parent)
+      .map((ref) => ({ collection, key: ref.key })),
+  );
 }
 
 export function isFilterKey(collection: CollectionName, key: string): boolean {
-  return entities[collection].parent?.key === key;
+  return entities[collection].parents.some((ref) => ref.key === key);
 }
 
 type Stamped = { createdAt: string; updatedAt: string };

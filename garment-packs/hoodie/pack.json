@@ -13,5 +13,39 @@
     "L",
     "XL"
   ],
-  "baseSize": "M"
+  "baseSize": "M",
+  "zones": {
+    "zone-body": {
+      "fr": "Corps",
+      "en": "Body"
+    },
+    "zone-hood": {
+      "fr": "Capuche",
+      "en": "Hood"
+    },
+    "zone-hood-lining": {
+      "fr": "Doublure de capuche",
+      "en": "Hood lining"
+    },
+    "zone-pocket": {
+      "fr": "Poche kangourou",
+      "en": "Kangaroo pocket"
+    },
+    "zone-hem": {
+      "fr": "Bord-côte du bas",
+      "en": "Hem rib"
+    },
+    "zone-cuffs": {
+      "fr": "Poignets",
+      "en": "Cuffs"
+    },
+    "zone-sleeve-right": {
+      "fr": "Manche droite",
+      "en": "Right sleeve"
+    },
+    "zone-sleeve-left": {
+      "fr": "Manche gauche",
+      "en": "Left sleeve"
+    }
+  }
 }

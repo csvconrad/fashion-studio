@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900">
+  <path id="zone-sleeve-left" d="M 262 200 L 150 560 L 205 580 L 286 330 L 286 300 C 286 262 280 232 262 200 Z" fill="#ffffff" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path id="zone-sleeve-right" d="M 538 200 L 650 560 L 595 580 L 514 330 L 514 300 C 514 262 520 232 538 200 Z" fill="#ffffff" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path id="zone-cuffs" d="M 150 560 L 205 580 L 198 615 L 140 594 Z M 650 560 L 595 580 L 602 615 L 660 594 Z" fill="#f5f5f4" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path id="zone-body" d="M 340 170 L 262 200 C 280 232 286 262 286 300 L 286 600 L 514 600 L 514 300 C 514 262 520 232 538 200 L 460 170 C 440 186 360 186 340 170 Z" fill="#ffffff" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path id="zone-hem" d="M 286 600 L 514 600 L 510 650 L 290 650 Z" fill="#f5f5f4" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path id="zone-hood" d="M 340 170 C 325 105 360 62 400 60 C 440 62 475 105 460 170 C 440 186 360 186 340 170 Z" fill="#ffffff" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M 400 60 L 400 182" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M 289 612 L 511 612" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
+  <path d="M 289 625 L 511 625" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
+  <path d="M 289 638 L 511 638" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
+</svg>

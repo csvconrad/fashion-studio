@@ -5,6 +5,7 @@ import { garmentLabel } from '../../core/garments/index.ts';
 import { useLocale, useT, type Translate } from '../../core/i18n/index.ts';
 import { Button, EmptyState, Notice, PageHeader, QueryState } from '../../ui/index.tsx';
 import { useBrand } from '../brand/context.ts';
+import { Board } from '../ideas/Board.tsx';
 import { StyleForm } from '../styles/StyleForm.tsx';
 import { CollectionForm } from './CollectionForm.tsx';
 
@@ -77,6 +78,7 @@ export function CollectionPage() {
   const styles = useRecords('style', { key: 'collectionId', value: id });
   const [dialog, setDialog] = useState<'edit' | 'style' | null>(null);
   const [deleteFailed, setDeleteFailed] = useState(false);
+  const [tab, setTab] = useState<'styles' | 'ideas'>('styles');
 
   if (collection.data === undefined) return <QueryState loading={collection.loading} failed={collection.failed} />;
   if (collection.data === null) return <Notice>{t('collection.notFound')}</Notice>;
@@ -121,11 +123,28 @@ export function CollectionPage() {
         }
       />
       {deleteFailed && <Notice tone="error">{t('common.saveError')}</Notice>}
-      <QueryState loading={styles.loading} failed={styles.failed} />
-      {styles.data?.length === 0 && (
+      <div role="tablist" className="mb-6 flex gap-1 border-b border-stone-200 text-sm">
+        {(['styles', 'ideas'] as const).map((id) => (
+          <button
+            key={id}
+            role="tab"
+            type="button"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={`-mb-px border-b-2 px-3 py-2.5 ${
+              tab === id ? 'border-stone-900 font-medium text-stone-900' : 'border-transparent text-stone-500 hover:text-stone-900'
+            }`}
+          >
+            {t(id === 'styles' ? 'collection.tabStyles' : 'collection.tabIdeas')}
+          </button>
+        ))}
+      </div>
+      {tab === 'ideas' && <Board key={current.id} ownerId={current.id} />}
+      {tab === 'styles' && <QueryState loading={styles.loading} failed={styles.failed} />}
+      {tab === 'styles' && styles.data?.length === 0 && (
         <EmptyState title={t('styles.emptyTitle')} text={t('styles.emptyText')} action={newStyle} />
       )}
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <ul className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 ${tab === 'styles' ? '' : 'hidden'}`}>
         {styles.data?.map((style) => (
           <li key={style.id}>
             <Link

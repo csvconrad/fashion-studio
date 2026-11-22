@@ -13,5 +13,23 @@
     "L",
     "XL"
   ],
-  "baseSize": "M"
+  "baseSize": "M",
+  "zones": {
+    "zone-body": {
+      "fr": "Corps",
+      "en": "Body"
+    },
+    "zone-neckband": {
+      "fr": "Encolure",
+      "en": "Neckband"
+    },
+    "zone-sleeve-right": {
+      "fr": "Manche droite",
+      "en": "Right sleeve"
+    },
+    "zone-sleeve-left": {
+      "fr": "Manche gauche",
+      "en": "Left sleeve"
+    }
+  }
 }

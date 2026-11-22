@@ -116,6 +116,260 @@ try {
   assert.equal(await page.getByLabel('Taille de base', { exact: true }).inputValue(), 'M');
   step('edits the style, navigates steps, and data survives a reload');
 
+  const cookieHeader = async () => (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join('; ');
+  const records = async (path) => (await fetch(`${BASE}/api/data/${path}`, { headers: { cookie: await cookieHeader() } })).json();
+  const styleId = page.url().split('/styles/')[1].split('/')[0];
+
+  // ── Ideas board ──
+  await page.getByRole('link', { name: /Idées/ }).click();
+  await page.getByText('Glissez des images ici').waitFor();
+  await page.getByRole('button', { name: 'Note', exact: true }).click();
+  await page.getByLabel('Note', { exact: true }).fill('Molleton gratté, esprit années 90');
+  await page.getByRole('button', { name: 'Couleur', exact: true }).click();
+  await page.locator('[data-kind=color]').waitFor();
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 64;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#dc2626';
+    context.fillRect(0, 0, 96, 64);
+    context.fillStyle = '#1d4ed8';
+    context.fillRect(96, 0, 32, 64);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await page.locator('input[type=file][multiple]').setInputFiles({ name: 'inspiration.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  const picture = page.locator('[data-kind=image]');
+  await picture.waitFor();
+  await page.getByRole('button', { name: 'Extraire la palette' }).click();
+  // Scaling the image may add in-between shades, so only the two real colours are checked.
+  await page.waitForFunction(() => document.querySelectorAll('[data-kind=color]').length >= 3);
+  await page.getByRole('button', { name: 'Extraire la palette' }).and(page.locator(':enabled')).waitFor();
+  const boardItems = await records(`boardItem?ownerId=${styleId}`);
+  const paletteColors = boardItems.filter((i) => i.kind === 'color').map((i) => i.content);
+  for (const expected of ['#c2410c', '#dc2626', '#1d4ed8']) assert.ok(paletteColors.includes(expected), `${expected} missing from ${paletteColors}`);
+  step('ideas board takes a note, a colour and an image, and extracts the image palette');
+
+  const blue = boardItems.find((i) => i.content === '#1d4ed8');
+  await page.locator('[data-kind=color]').filter({ hasText: '#1d4ed8' }).click();
+  await page.getByLabel('Légende').fill('Bleu roi');
+  await page.getByRole('button', { name: 'Ajouter à mes couleurs' }).click();
+  await page.getByRole('button', { name: 'Dans mes couleurs' }).waitFor();
+  assert.equal(blue.x, (await records(`boardItem/${blue.id}`)).x);
+
+  const note = page.locator('[data-kind=note]');
+  const noteBox = await note.boundingBox();
+  // A note is grabbed by its top strip: its text area keeps the pointer for typing.
+  await page.mouse.move(noteBox.x + 40, noteBox.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(noteBox.x + 340, noteBox.y + 128, { steps: 6 });
+  await page.mouse.up();
+  await shot('04b-ideas');
+  await page.reload();
+  await page.locator('[data-kind=note]').waitFor();
+  const movedNote = (await records(`boardItem?ownerId=${styleId}`)).find((i) => i.kind === 'note');
+  const firstNote = boardItems.find((i) => i.kind === 'note');
+  assert.deepEqual([movedNote.x - firstNote.x, movedNote.y - firstNote.y, movedNote.content], [300, 120, 'Molleton gratté, esprit années 90']);
+  step('board items move, keep their position after a reload, and colours go to the library');
+
+  // ── Sketch editor ──
+  await page.getByRole('link', { name: /Croquis/ }).click();
+  const canvas = page.getByTestId('sketch-canvas');
+  await canvas.waitFor();
+  await page.getByRole('tab', { name: 'Dos' }).waitFor();
+  await page.waitForTimeout(400); // template import and first fit
+  const cbox = await canvas.boundingBox();
+  const zoom = Math.min(cbox.width / 800, cbox.height / 900) * 0.94;
+  // Artboard coordinates → screen coordinates, for the default fitted view.
+  const at = (x, y) => [cbox.x + cbox.width / 2 + (x - 400) * zoom, cbox.y + cbox.height / 2 + (y - 450) * zoom];
+  const dragOn = async (from, to) => {
+    await page.mouse.move(...at(...from));
+    await page.mouse.down();
+    await page.mouse.move(...at((from[0] + to[0]) / 2, (from[1] + to[1]) / 2), { steps: 4 });
+    await page.mouse.move(...at(...to), { steps: 4 });
+    await page.mouse.up();
+  };
+  const toolButton = (name) => page.getByRole('toolbar').getByRole('button', { name });
+  const saved = () => page.getByRole('status').getByText('Enregistré', { exact: true }).waitFor();
+  const frontSketch = async () => (await records(`sketch?styleId=${styleId}`)).find((s) => s.view === 'front');
+  // Last shape of the technical drawing, from the stored document: its anchor points and whether it is closed.
+  const lastShape = async () => {
+    const [, shape] = JSON.parse((await frontSketch()).doc).garment.children.at(-1);
+    const points = shape.segments.map((segment) => (Array.isArray(segment[0]) ? segment[0] : segment).map(Math.round));
+    return { points, closed: Boolean(shape.closed) };
+  };
+  const near = (actual, expected) => actual.every((value, index) => Math.abs(value - expected[index]) <= 2);
+
+  await page.mouse.click(...at(400, 400));
+  assert.equal(await page.getByLabel('Zone de couleur').isChecked(), true, 'the hoodie body should be a colour zone');
+  assert.equal(await page.getByLabel('Épaisseur du trait').inputValue(), '2');
+  step('sketch opens on the garment template with its colour zones');
+
+  // A yoke panel across the chest becomes a new zone.
+  await toolButton('Rectangle').click();
+  await dragOn([300, 300], [500, 360]);
+  assert.equal(await toolButton('Sélection').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.getByLabel('Zone de couleur').isChecked(), false);
+  await page.getByLabel('Zone de couleur').check();
+  await page.getByLabel('Nom de la zone').fill('Empiècement');
+  await page.getByLabel('Nom de la zone').press('Enter');
+  await saved();
+  assert.deepEqual((await frontSketch()).zones.find((z) => z.label === 'Empiècement'), { id: 'zone-nouvelle-zone', label: 'Empiècement' });
+  step('a drawn shape becomes a named colour zone and is saved');
+
+  // Pen, undo, redo.
+  const pathCount = async () => ((await frontSketch()).svg.match(/<path/g) ?? []).length;
+  const before = await pathCount();
+  await toolButton('Plume').click();
+  await page.mouse.click(...at(560, 120));
+  await page.mouse.click(...at(640, 160));
+  await page.mouse.click(...at(600, 220));
+  await page.keyboard.press('Enter');
+  await saved();
+  assert.equal(await pathCount(), before + 1);
+  await page.getByRole('button', { name: 'Annuler' }).click();
+  await saved();
+  assert.equal(await pathCount(), before);
+  await page.getByRole('button', { name: 'Rétablir' }).click();
+  await saved();
+  assert.equal(await pathCount(), before + 1);
+  step('pen draws a path; undo and redo are saved too');
+
+  // Node editing: drag the last pen point.
+  await toolButton('Points').click();
+  await page.mouse.click(...at(600, 220));
+  await dragOn([600, 220], [600, 280]);
+  await saved();
+  const edited = await lastShape();
+  assert.ok(near(edited.points[2], [600, 280]) && near(edited.points[0], [560, 120]), JSON.stringify(edited));
+  step('node editing moves a point');
+
+  // Symmetry: a half shape ending on the centre line is closed into one piece.
+  await toolButton('Plume').click();
+  await page.mouse.click(...at(330, 700));
+  await page.mouse.click(...at(330, 760));
+  await page.mouse.click(...at(402, 760)); // snaps to the centre line
+  await page.keyboard.press('Enter');
+  await toolButton('Sélection').click();
+  await page.mouse.click(...at(330, 730));
+  await page.getByRole('button', { name: 'Symétrie' }).click();
+  await saved();
+  const mirrored = await lastShape();
+  assert.equal(mirrored.closed, true);
+  assert.equal(mirrored.points.length, 5);
+  for (const corner of [[330, 700], [330, 760], [470, 760], [470, 700]]) {
+    assert.ok(mirrored.points.some((point) => near(point, corner)), `${corner} missing from ${JSON.stringify(mirrored.points)}`);
+  }
+  assert.ok(mirrored.points.some((point) => point[0] === 400), 'the half shape should have snapped to the centre line');
+  step('symmetry closes a half shape across the centre line');
+
+  // Arrange, resize, layers and detail views.
+  const shapeCount = async () => JSON.parse((await frontSketch()).doc).garment.children.length;
+  const count = await shapeCount();
+  await page.getByRole('button', { name: 'Dupliquer' }).click();
+  await saved();
+  assert.equal(await shapeCount(), count + 1);
+  await page.getByRole('button', { name: 'Retourner' }).click();
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.getByRole('button', { name: 'Derrière' }).click();
+  await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
+  await saved();
+  assert.equal(await shapeCount(), count);
+
+  await page.mouse.click(...at(400, 330)); // the yoke rectangle, 300–500 × 300–360
+  await dragOn([500, 360], [540, 390]);
+  await saved();
+  const yoke = JSON.parse((await frontSketch()).doc).garment.children.map(([, shape]) => shape).find((shape) => shape.name === 'zone-nouvelle-zone');
+  const xs = yoke.segments.map((segment) => Math.round((Array.isArray(segment[0]) ? segment[0] : segment)[0]));
+  const ys = yoke.segments.map((segment) => Math.round((Array.isArray(segment[0]) ? segment[0] : segment)[1]));
+  assert.ok(near([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], [300, 540, 300, 390]), `${xs} / ${ys}`);
+
+  await page.getByLabel('Esquisse').uncheck();
+  await saved();
+  assert.match((await frontSketch()).svg, /<g\b[^>]*id="sketch"[^>]*visibility="hidden"|<g\b[^>]*visibility="hidden"[^>]*id="sketch"/);
+  await page.getByLabel('Esquisse').check();
+  await page.getByRole('button', { name: 'Agrandir' }).click();
+  await page.getByText('71 %').waitFor();
+  await page.getByRole('button', { name: 'Ajuster' }).click();
+  await page.getByText('57 %').waitFor();
+
+  await page.getByRole('button', { name: 'Ajouter une vue de détail' }).click();
+  await page.getByRole('tab', { name: 'Détail 1' }).waitFor();
+  await page.waitForTimeout(300);
+  await toolButton('Ellipse').click();
+  await dragOn([300, 300], [500, 500]);
+  await saved();
+  assert.equal((await records(`sketch?styleId=${styleId}`)).length, 3);
+  await page.getByRole('button', { name: 'Supprimer cette vue' }).click();
+  await page.getByRole('tab', { name: 'Détail 1' }).waitFor({ state: 'detached' });
+  assert.equal((await records(`sketch?styleId=${styleId}`)).length, 2);
+  await page.waitForTimeout(400);
+  step('duplicate, flip, delete, resize, layer visibility, zoom and detail views work');
+
+  // Annotation and freehand.
+  await toolButton('Annotation').click();
+  await dragOn([400, 640], [620, 720]);
+  await page.getByLabel('Texte de l’annotation').fill('Bord-côte 2×2, hauteur 5 cm');
+  await page.getByLabel('Texte de l’annotation').press('Enter');
+  await toolButton('Main levée').click();
+  await dragOn([120, 120], [220, 200]);
+  await saved();
+  const front = await frontSketch();
+  assert.match(front.svg, /Bord-côte 2×2, hauteur 5 cm/);
+  assert.ok(front.doc.length > 100 && !/<image/.test(front.svg));
+  await shot('04c-sketch');
+  step('annotations and freehand strokes are part of the sketch');
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'SVG' }).click()]);
+  assert.equal(download.suggestedFilename(), 'FW27-001-front.svg');
+  await page.reload();
+  await page.getByTestId('sketch-canvas').waitFor();
+  await page.waitForTimeout(600);
+  await page.mouse.click(...at(400, 330));
+  assert.equal(await page.getByLabel('Nom de la zone').inputValue(), 'Empiècement');
+  assert.equal((await frontSketch()).doc, front.doc, 'opening a sketch must not change it');
+  step('sketch exports SVG and reopens exactly as saved');
+
+  // ── Colorways ──
+  await page.getByRole('link', { name: /Coloris/ }).click();
+  await page.getByRole('button', { name: 'Nouveau coloris' }).click();
+  await page.getByLabel('Teinte').fill('#e11d48');
+  await page.getByLabel('Nom de la couleur').fill('Rouge cerise');
+  await page.getByLabel('Référence').fill('18-1764 TCX');
+  await page.getByRole('button', { name: 'Ajouter la couleur' }).click();
+  await page.getByText('18-1764 TCX').waitFor();
+  for (const zone of ['Corps', 'Capuche', 'Poche kangourou', 'Empiècement']) await page.getByRole('button', { name: new RegExp(`^${zone}`) }).waitFor();
+  await page.getByRole('button', { name: /^Corps/ }).click();
+  await page.getByRole('radiogroup', { name: 'Couleur de la zone Corps' }).getByRole('radio', { name: 'Rouge cerise' }).click();
+  const previewSvg = async () => decodeURIComponent(await page.getByRole('img', { name: 'Face' }).getAttribute('src'));
+  assert.match(await previewSvg(), /id="zone-body"[^>]*fill="#e11d48"/);
+  assert.doesNotMatch(await previewSvg(), /Bord-côte/, 'annotations do not belong in a colorway preview');
+  await page.getByLabel('Motif').selectOption('stripes');
+  await page.getByRole('radiogroup', { name: 'Seconde couleur de la zone Corps' }).getByRole('radio', { name: 'Bleu roi' }).click();
+  assert.match(await previewSvg(), /<pattern id="cw-zone-body"[\s\S]*#1d4ed8[\s\S]*id="zone-body"[^>]*fill="url\(#cw-zone-body\)"/);
+  step('a colorway colours a zone, plain or with a pattern, from the brand colours');
+
+  await page.getByRole('button', { name: 'Ajouter un placement' }).click();
+  await page.getByLabel('Largeur réelle').fill('25');
+  await page.getByLabel('Largeur réelle').blur();
+  assert.equal(await page.getByLabel('Largeur réelle').inputValue(), '25,0 cm');
+  const placementBox = await page.getByTitle('Placement 1').boundingBox();
+  await page.mouse.move(placementBox.x + placementBox.width / 2, placementBox.y + placementBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(placementBox.x + placementBox.width / 2, placementBox.y + placementBox.height / 2 + 60, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForTimeout(700);
+  const [colorway] = await records(`colorway?styleId=${styleId}`);
+  assert.equal(colorway.zones['zone-body'].pattern, 'stripes');
+  assert.equal(colorway.placements[0].width, 2500);
+  assert.ok(colorway.placements[0].y > 0.45 && colorway.placements[0].x === 0.5, JSON.stringify(colorway.placements[0]));
+  await shot('04d-colorways');
+  await page.getByRole('button', { name: 'Dupliquer' }).click();
+  await page.getByRole('tab', { name: 'Coloris 1 (copie)' }).waitFor();
+  assert.equal((await records(`colorway?styleId=${styleId}`)).length, 2);
+  step('placements are positioned by dragging, sized in real units, and colorways duplicate');
+  await page.getByRole('link', { name: /Résumé/ }).click();
+
   // Collection listing
   await page.getByRole('link', { name: 'Collections', exact: true }).first().click();
   await page.getByText('1 modèle', { exact: true }).waitFor();
@@ -153,8 +407,18 @@ try {
   await page.getByRole('link', { name: /Première neige/ }).click();
   await page.getByRole('link', { name: /Sweat Aurore/ }).click();
   await page.getByRole('heading', { name: 'Sweat Aurore' }).waitFor();
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  assert.ok(overflow <= 0, `page scrolls horizontally by ${overflow}px on a phone`);
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert.ok((await overflow()) <= 0, `page scrolls horizontally by ${await overflow()}px on a phone`);
+  await page.getByRole('link', { name: /Ideas/ }).click();
+  await page.getByText('Take a photo').waitFor();
+  await page.locator('[data-kind=image]').waitFor();
+  await page.getByRole('link', { name: /Sketch/ }).click();
+  await page.getByText('Drawing is done on the computer').waitFor();
+  await page.getByRole('img', { name: 'Front' }).waitFor();
+  await page.getByRole('link', { name: /Colorways/ }).click();
+  await page.getByRole('img', { name: 'Front' }).waitFor();
+  assert.ok((await overflow()) <= 0, `colorways scroll horizontally by ${await overflow()}px on a phone`);
+  await page.getByRole('link', { name: /Overview/ }).click();
   await shot('07-phone-style');
   await page.setViewportSize({ width: 1280, height: 800 });
   step('phone layout navigates without horizontal scrolling');
