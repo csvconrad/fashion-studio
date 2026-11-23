@@ -11,7 +11,7 @@ import { fr } from './i18n/fr.ts';
 import { glossary } from './i18n/glossary.ts';
 import { translate } from './i18n/index.ts';
 import { extractPalette, readableOn } from './palette.ts';
-import { fromStandardSize, printDocument } from './pattern.ts';
+import { fromStandardSize, printDocument, tiledPrintDocument, tileLayout } from './pattern.ts';
 import { parseSizes, suggestStyleCode } from './styles.ts';
 import { formatAmount, formatLength, formatMoney, formatNumber, formatPercent, parseAmount, parseLength, parseNumber } from './units.ts';
 
@@ -542,5 +542,26 @@ describe('interchangeable pieces', () => {
     const front = (await loadFlat('tshirt', 'front'))!;
     for (const id of ['zone-body', 'zone-neckband', 'zone-sleeve-right', 'part-sleeve-hem-right', 'part-sleeve-hem-left']) expect(front).toContain(`id="${id}"`);
     expect((await loadFlat('hoodie', 'front'))!).toContain('id="part-pocket-stitch"');
+  });
+});
+
+describe('tiled pattern printing', () => {
+  test('the sheet count covers the whole pattern with a 10 mm border on each sheet', () => {
+    // A4 leaves 190 × 277 mm per sheet.
+    expect(tileLayout(1010.25, 677.75, 'A4')).toMatchObject({ columns: 6, rows: 3 });
+    expect(tileLayout(190, 277, 'A4')).toMatchObject({ columns: 1, rows: 1 });
+    expect(tileLayout(190.1, 277, 'A4')).toMatchObject({ columns: 2, rows: 1 });
+    expect(tileLayout(1010.25, 677.75, 'Letter')).toMatchObject({ columns: 6, rows: 3 });
+  });
+
+  test('each sheet shows its own rectangle of the full-scale pattern, labelled for assembly', () => {
+    const page = tiledPrintDocument('<svg></svg>', 400, 300, 'FW27', 'A4');
+    expect(page).toContain('@page{size:210mm 297mm;margin:0}');
+    expect(page.match(/<section>/g)).toHaveLength(6);
+    expect(page).toContain('img{position:absolute;width:400mm;height:300mm');
+    expect(page).toContain('style="left:0mm;top:0mm"');
+    expect(page).toContain('style="left:-380mm;top:-277mm"');
+    expect(page).toContain('FW27 — A1 (1/6)');
+    expect(page).toContain('FW27 — B3 (6/6)');
   });
 });

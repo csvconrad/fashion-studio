@@ -687,6 +687,21 @@ try {
   await page.waitForFunction((before) => document.querySelector('h2.mr-auto')?.textContent !== before, sheetBefore);
   const [patternFile] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Télécharger le SVG' }).click()]);
   assert.equal(patternFile.suggestedFilename(), 'FW27-001-patron.svg');
+  // The tiled print document, rendered by Chrome, has one PDF page per sheet at the paper size.
+  const sheetsLabel = await page.getByLabel('Papier').locator('option:checked').innerText();
+  const sheetCount = Number(/(\d+) feuilles/.exec(sheetsLabel)[1]);
+  await page.getByRole('button', { name: 'Imprimer ou enregistrer en PDF' }).click();
+  await page.waitForFunction(() => document.querySelector('iframe[title]')?.srcdoc.includes('<section>'));
+  const printHtml = await page.locator('iframe[title]').getAttribute('srcdoc');
+  const printPage = await browser.newPage();
+  await printPage.setContent(printHtml);
+  await printPage.locator('img').first().evaluate((img) => img.decode());
+  const tiledPdf = (await printPage.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1');
+  await printPage.close();
+  assert.equal((tiledPdf.match(/\/Type\s*\/Page[^s]/g) ?? []).length, sheetCount);
+  // A4 is 595 × 842 points.
+  const mediaBox = /\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\s*\]/.exec(tiledPdf);
+  assert.deepEqual([Math.round(Number(mediaBox?.[1])), Math.round(Number(mediaBox?.[2]))], [595, 842]);
   await shot('04j-pattern');
   assert.equal((await records('bodyMeasurement'))[0].values.chest, 10340);
   step('pattern is drafted from saved body measurements, reports missing ones, follows the ease setting and downloads');

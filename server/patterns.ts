@@ -83,6 +83,13 @@ const FRENCH: Record<string, string> = {
   hipLine: 'ligne de hanches',
   seatLine: 'ligne de bassin',
   matchHere: 'raccorder ici',
+  centerBack: 'milieu dos',
+  canvas: 'toile tailleur',
+  specialty: 'tissu spécial (voir les instructions)',
+  cutUndercollarSmaller: 'couper le dessous de col légèrement plus petit',
+  flatFelledSeamAllowance: 'valeur de couture rabattue',
+  flbFacingSide: 'côté parementure',
+  flbLiningSide: 'côté doublure',
 };
 
 const humanize = (key: string) => key.replace(/([a-z])([A-Z0-9])/g, '$1 $2').toLowerCase();

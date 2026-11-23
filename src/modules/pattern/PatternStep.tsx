@@ -12,7 +12,7 @@ import {
   type PatternDesign,
 } from '../../core/data/index.ts';
 import { isMessageKey, useLocale, useT } from '../../core/i18n/index.ts';
-import { ANGLE_MEASUREMENTS, fromStandardSize, printDocument } from '../../core/pattern.ts';
+import { ANGLE_MEASUREMENTS, fromStandardSize, printDocument, tiledPrintDocument, tileLayout, type PaperSize } from '../../core/pattern.ts';
 import { formatLength } from '../../core/units.ts';
 import { Button, Field, Notice, QueryState, Term, inputClass } from '../../ui/index.tsx';
 import { useBrand } from '../brand/context.ts';
@@ -115,6 +115,8 @@ export function PatternStep({ style }: { style: Entity<'style'> }) {
   const [pattern, setPattern] = useState<DraftedPattern | null>(null);
   const [state, setState] = useState<'idle' | 'drafting' | 'missing' | 'error'>('idle');
   const printFrame = useRef<HTMLIFrameElement>(null);
+  // 'sheet' prints on one sheet the size of the pattern; a paper size prints it across ordinary sheets.
+  const [paper, setPaper] = useState<'sheet' | PaperSize>(brand.unitSystem === 'imperial' ? 'Letter' : 'A4');
 
   useEffect(() => {
     let cancelled = false;
@@ -157,7 +159,9 @@ export function PatternStep({ style }: { style: Entity<'style'> }) {
     const frame = printFrame.current;
     if (!pattern || !frame) return;
     frame.onload = () => frame.contentWindow?.print();
-    frame.srcdoc = printDocument(pattern.svg, pattern.width, pattern.height, `${style.code} ${style.name}`);
+    const title = `${style.code} ${style.name}`;
+    frame.srcdoc =
+      paper === 'sheet' ? printDocument(pattern.svg, pattern.width, pattern.height, title) : tiledPrintDocument(pattern.svg, pattern.width, pattern.height, title, paper);
   }
 
   return (
@@ -245,6 +249,17 @@ export function PatternStep({ style }: { style: Entity<'style'> }) {
             <Button variant="secondary" onClick={download}>
               {t('pattern.downloadSvg')}
             </Button>
+            <select className={`${inputClass} !w-auto`} aria-label={t('pattern.paper')} value={paper} onChange={(e) => setPaper(e.target.value as typeof paper)}>
+              {(['A4', 'Letter'] as const).map((size) => {
+                const layout = tileLayout(pattern.width, pattern.height, size);
+                return (
+                  <option key={size} value={size}>
+                    {t('pattern.paperTiled', { paper: size === 'A4' ? 'A4' : t('pattern.letter'), count: layout.columns * layout.rows })}
+                  </option>
+                );
+              })}
+              <option value="sheet">{t('pattern.paperSheet')}</option>
+            </select>
             <Button variant="secondary" onClick={print}>
               {t('pattern.print')}
             </Button>

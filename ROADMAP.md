@@ -23,13 +23,10 @@ Prévu dans `docs/MODULES.md` et pas encore construit :
 
 - **Aperçu des liens** dans le tableau d'idées (seul le nom du site s'affiche).
 - **Patron de robe** : aucun modèle FreeSewing ne correspond ; les huit autres types ont le leur.
-- **Impression du patron en pages assemblées** (A4 ou Lettre) : le patron sort sur une seule grande feuille, à enregistrer en PDF pour un imprimeur grand format.
-- **Fenêtre d'impression du patron** : non vérifiée par le parcours automatisé, qui ne peut pas piloter la boîte d'impression du navigateur. Le téléchargement SVG, lui, est vérifié.
-- **Libellés propres à chaque patron** (« ligne de poitrine », etc.) : les consignes de coupe courantes sont en français ; les autres repères restent en anglais.
+- **Boîte d'impression du navigateur** : les pages à imprimer (patron, catalogue) sont vérifiées, pas le dialogue d'impression lui-même, qu'un test ne peut pas piloter.
 - **Génération d'images** (croquis → rendu réaliste, variantes, motifs) : non construite. Claude ne génère pas d'images ; il faut choisir un fournisseur d'images et un budget.
 - **Essai de l'assistante avec le vrai service** : le code qui appelle l'API Claude n'a été vérifié qu'à la compilation et avec un faux modèle, faute de clé d'API sur la machine de développement. À essayer dès qu'une clé est configurée.
 - **Propositions structurées de l'assistante** (nomenclature, points de mesure, notes de construction à accepter d'un clic) : seule l'estimation des consommations l'est ; le reste passe par la conversation.
-- **Journal des changements entre versions** de la fiche technique : chaque version est un PDF figé, sans comparaison automatique avec la précédente.
 
 - **Pièces interchangeables pour sept types de vêtement** : seuls le t-shirt (encolure, manches, poche) et le sweat à capuche (poche) en ont. Le mécanisme est en place ; il reste à dessiner les pièces.
 - **Repères libres dans l'éditeur** : la grille aimantée existe, pas les repères qu'on tire depuis une règle.
