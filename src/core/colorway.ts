@@ -58,6 +58,35 @@ export function technicalDrawing(svg: string): string {
   return start < 0 || end < start ? svg : svg.slice(0, start) + svg.slice(end);
 }
 
+/** Keeps the technical drawing and the annotations of a sketch, dropping only the freehand sketch. */
+export function constructionDrawing(svg: string): string {
+  const start = svg.search(/<g\b[^>]*\bid="sketch"[^>]*>/);
+  const notes = svg.search(/<g\b[^>]*\bid="notes"[^>]*>/);
+  return start < 0 || notes < start ? svg : svg.slice(0, start) + svg.slice(notes);
+}
+
+/**
+ * Draws a numbered marker on a sketch at each given position (fractions of the
+ * artboard), to locate prints and embroideries.
+ */
+export function withMarkers(svg: string, markers: { x: number; y: number; label: string }[]): string {
+  const box = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg);
+  const end = svg.lastIndexOf('</svg>');
+  if (!box || end < 0 || markers.length === 0) return svg;
+  const [width, height] = [Number(box[1]), Number(box[2])];
+  const drawn = markers
+    .map(({ x, y, label }) => {
+      const cx = Math.round(x * width);
+      const cy = Math.round(y * height);
+      return (
+        `<circle cx="${cx}" cy="${cy}" r="26" fill="#ffffff" stroke="#1c1917" stroke-width="3"/>` +
+        `<text x="${cx}" y="${cy + 10}" text-anchor="middle" font-size="28" font-family="Roboto" fill="#1c1917">${label.replace(/[<&>]/g, '')}</text>`
+      );
+    })
+    .join('');
+  return svg.slice(0, end) + drawn + svg.slice(end);
+}
+
 /** Turns the stored zone choices of a colorway into colours, skipping zones whose colour is unset or was deleted. */
 export function resolveFills(
   colorway: Pick<Entity<'colorway'>, 'zones'>,

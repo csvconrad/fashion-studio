@@ -4,7 +4,10 @@ import { join } from 'node:path';
 import { Hono, type Context } from 'hono';
 import { deleteCookie, getSignedCookie, setSignedCookie } from 'hono/cookie';
 import { ZodError } from 'zod';
-import { entities, isCollectionName, isFilterKey, requiredRefs, stampRecord, type Filter } from '../shared/schema.ts';
+import { entities, isCollectionName, isFilterKey, LOCALES, requiredRefs, stampRecord, type Filter, type Locale } from '../shared/schema.ts';
+import { checkTechpack } from '../src/core/techpack.ts';
+import { packInfo } from './packs.ts';
+import { buildTechpack, collectTechpack, renderPdf } from './techpack.ts';
 import type { Db } from './db.ts';
 
 const COOKIE = 'atelier_session';
@@ -20,10 +23,10 @@ const IMAGE_TYPES: Record<string, string> = {
   'image/webp': 'webp',
   'image/gif': 'gif',
 };
-const FILE_NAME = /^[\w-]+\.(png|jpg|webp|gif)$/;
+const FILE_NAME = /^[\w-]+\.(png|jpg|webp|gif|pdf)$/;
 const FILE_URL = /\/api\/files\/([\w-]+\.[a-z0-9]+)/g;
 
-export type AppOptions = { db: Db; filesDir: string; password: string; secret: string; now?: () => Date };
+export type AppOptions = { db: Db; filesDir: string; password: string; secret: string; now?: () => Date; packsDir?: string };
 
 const fileNames = (json: string) => new Set([...json.matchAll(FILE_URL)].map((match) => match[1]));
 
@@ -31,7 +34,7 @@ function digest(value: string): Buffer {
   return createHash('sha256').update(value).digest();
 }
 
-export function createApp({ db, filesDir, password, secret, now = () => new Date() }: AppOptions) {
+export function createApp({ db, filesDir, password, secret, now = () => new Date(), packsDir }: AppOptions) {
   const app = new Hono();
   // Tied to the password so that changing it ends existing sessions.
   const sessionValue = digest(`session:${password}`).toString('hex');
@@ -70,7 +73,7 @@ export function createApp({ db, filesDir, password, secret, now = () => new Date
     return c.json({ authenticated: false });
   });
 
-  for (const path of ['/api/data/*', '/api/files', '/api/files/*']) {
+  for (const path of ['/api/data/*', '/api/files', '/api/files/*', '/api/techpack/*']) {
     app.use(path, async (c, next) => {
       if (!(await isAuthenticated(c))) return c.json({ error: 'unauthorized' }, 401);
       await next();
@@ -103,12 +106,51 @@ export function createApp({ db, filesDir, password, secret, now = () => new Date
     if (!FILE_NAME.test(name)) return c.json({ error: 'not_found' }, 404);
     const bytes = await readFile(join(filesDir, name)).catch(() => null);
     if (!bytes) return c.json({ error: 'not_found' }, 404);
-    const type = Object.keys(IMAGE_TYPES).find((key) => IMAGE_TYPES[key] === name.split('.')[1])!;
+    const extension = name.split('.')[1];
+    const type = extension === 'pdf' ? 'application/pdf' : Object.keys(IMAGE_TYPES).find((key) => IMAGE_TYPES[key] === extension)!;
     return c.body(new Uint8Array(bytes), 200, {
       'content-type': type,
       'cache-control': 'private, max-age=31536000, immutable',
       'x-content-type-options': 'nosniff',
     });
+  });
+
+  const parseLocale = (value: unknown): Locale => LOCALES.find((locale) => locale === value) ?? 'fr';
+
+  async function techpackPdf(styleId: string, locale: Locale, version: number | null, note: string) {
+    const data = collectTechpack(db, styleId);
+    if (!data) return null;
+    const document = buildTechpack(data, { locale, version, note, date: now(), pack: packInfo(data.style.garmentType, packsDir), filesDir });
+    return { data, pdf: await renderPdf(document, filesDir) };
+  }
+
+  /** The tech pack as it stands, without issuing a version. */
+  app.get('/api/techpack/:styleId/preview', async (c) => {
+    const result = await techpackPdf(c.req.param('styleId'), parseLocale(c.req.query('locale')), null, '');
+    if (!result) return c.json({ error: 'not_found' }, 404);
+    return c.body(new Uint8Array(result.pdf), 200, { 'content-type': 'application/pdf', 'cache-control': 'no-store' });
+  });
+
+  /** Issues the next numbered version: renders the PDF, stores it and records it. */
+  app.post('/api/techpack/:styleId', async (c) => {
+    const styleId = c.req.param('styleId');
+    const body = await c.req.json().catch(() => null);
+    const data = collectTechpack(db, styleId);
+    if (!data) return c.json({ error: 'not_found' }, 404);
+    if (checkTechpack(data).some((issue) => issue.blocking)) return c.json({ error: 'incomplete' }, 409);
+
+    const versions = db.list('techpackVersion', { key: 'styleId', value: styleId }) as { number: number }[];
+    const number = Math.max(0, ...versions.map((version) => version.number)) + 1;
+    const locale = parseLocale(body?.locale);
+    const note = typeof body?.note === 'string' ? body.note.slice(0, 500) : '';
+    const result = await techpackPdf(styleId, locale, number, note);
+    if (!result) return c.json({ error: 'not_found' }, 404);
+
+    const name = `${randomUUID()}.pdf`;
+    await writeFile(join(filesDir, name), result.pdf);
+    const record = stampRecord('techpackVersion', { id: randomUUID(), styleId, number, locale, note, fileUrl: `/api/files/${name}` }, undefined, now().toISOString());
+    db.put('techpackVersion', record);
+    return c.json(record);
   });
 
   app.get('/api/data/:collection', (c) => {

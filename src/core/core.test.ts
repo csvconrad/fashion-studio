@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { computeCost, lineCost, lineQuantity, marginForMultiplier, multiplierForMargin, type CostInput } from './costing.ts';
 import { gradedValue, ungradedSizes, uniformGrades, uniformStep } from './grading.ts';
-import { applyColorway, resolveFills, technicalDrawing, zoneIdFromLabel } from './colorway.ts';
+import { applyColorway, constructionDrawing, resolveFills, technicalDrawing, withMarkers, zoneIdFromLabel } from './colorway.ts';
+import { checkTechpack, type TechpackData } from './techpack.ts';
 import { memoryStore } from './data/store.ts';
 import { garmentPacks, garmentLabel, loadFlat, packBom, packMeasurements, zoneLabel } from './garments/index.ts';
 import { en } from './i18n/en.ts';
@@ -370,5 +371,75 @@ describe('costing (docs/COUTS.md)', () => {
     expect(multiplierForMargin(0.5)).toBe(2);
     expect(multiplierForMargin(0.6)).toBeCloseTo(2.5, 10);
     expect(marginForMultiplier(2.5)).toBeCloseTo(0.6, 10);
+  });
+});
+
+describe('sketch variants for the tech pack', () => {
+  const layered =
+    '<svg viewBox="0 0 800 900"><g id="garment"><path id="zone-a"/></g><g id="sketch"><path d="M0 0"/></g><g id="notes"><text>Note</text></g></svg>';
+
+  test('the construction drawing keeps annotations and drops the freehand sketch', () => {
+    expect(constructionDrawing(layered)).toBe('<svg viewBox="0 0 800 900"><g id="garment"><path id="zone-a"/></g><g id="notes"><text>Note</text></g></svg>');
+    expect(constructionDrawing('<svg viewBox="0 0 1 1"><path/></svg>')).toBe('<svg viewBox="0 0 1 1"><path/></svg>');
+  });
+
+  test('markers are drawn at fractions of the artboard', () => {
+    const out = withMarkers(layered, [{ x: 0.5, y: 0.4, label: '1' }]);
+    expect(out).toContain('<circle cx="400" cy="360" r="26"');
+    expect(out).toContain('>1</text></svg>');
+    expect(withMarkers(layered, [])).toBe(layered);
+  });
+});
+
+describe('tech pack checks', () => {
+  const id = (n: number) => `${String(n).repeat(8)}-${String(n).repeat(4)}-4${String(n).repeat(3)}-8${String(n).repeat(3)}-${String(n).repeat(12)}`;
+  const stamp = { createdAt: '2026-11-22T10:00:00.000Z', updatedAt: '2026-11-22T10:00:00.000Z' };
+  const drawing = '<svg viewBox="0 0 800 900"><g id="garment"><path id="zone-body" d="M0 0Z"/></g><g id="sketch"/><g id="notes"><text>Surpiqûre</text></g></svg>';
+  const sketch = (n: number, view: 'front' | 'back', svg: string) => ({ ...stamp, id: id(n), styleId: id(3), view, name: '', doc: '', svg, zones: [{ id: 'zone-body', label: '' }], order: n });
+  const complete: TechpackData = {
+    brand: { ...stamp, id: id(1), name: 'Aurore', currency: 'CAD', unitSystem: 'metric', locale: 'fr', taxRate: 0.14975, contact: '' },
+    collection: { ...stamp, id: id(2), brandId: id(1), name: 'Hiver', season: 'FW', year: 2027, status: 'draft' },
+    style: { ...stamp, id: id(3), collectionId: id(2), code: 'FW27-001', name: 'Sweat', garmentType: 'hoodie', sizeRange: ['S', 'M', 'L'], baseSize: 'M', status: 'design', description: '', qualityNotes: '' },
+    sketches: [sketch(4, 'front', drawing), sketch(5, 'back', drawing)],
+    colors: [{ ...stamp, id: id(6), brandId: id(1), name: 'Rouge', hex: '#e11d48', reference: '' }],
+    colorways: [{ ...stamp, id: id(7), styleId: id(3), name: 'Cerise', zones: { 'zone-body': { colorId: id(6), pattern: 'none', secondColorId: null, scale: 1 } }, placements: [], order: 0 }],
+    suppliers: [],
+    materials: [{ ...stamp, id: id(8), brandId: id(1), kind: 'fabric', name: 'Molleton', reference: '', composition: '100 % coton', weightGsm: 320, width: 18000, unit: 'm', price: { amount: 1450, currency: 'CAD' }, moq: 0, supplierId: null, photoUrl: '', notes: '' }],
+    bom: [
+      { ...stamp, id: id(9), styleId: id(3), materialId: id(8), kind: 'fabric', placement: 'Corps', consumption: 2, waste: 0.05, colorwayId: null, note: '', order: 0 },
+      { ...stamp, id: id(0), styleId: id(3), materialId: id(8), kind: 'label', placement: 'Étiquette', consumption: 1, waste: 0, colorwayId: null, note: '', order: 1 },
+    ],
+    measurements: [{ ...stamp, id: id(2), styleId: id(3), code: 'A', label: 'Poitrine', method: '', base: 5800, tolPlus: 100, tolMinus: 100, grades: { S: -300, L: 300 }, order: 0 }],
+  };
+  const codes = (data: TechpackData) => checkTechpack(data).map((issue) => `${issue.blocking ? '!' : ''}${issue.code}`);
+
+  test('a complete style has no issue', () => {
+    expect(checkTechpack(complete)).toEqual([]);
+  });
+
+  test('an empty style is blocked on sketches, materials and measurements', () => {
+    const blank = '<svg viewBox="0 0 800 900"></svg>';
+    const empty = { ...complete, sketches: [sketch(4, 'front', blank)], colorways: [], bom: [], measurements: [] };
+    expect(codes(empty)).toEqual(['!noFront', '!noBack', 'noConstructionNotes', 'noColorway', '!emptyBom', '!noMeasurements']);
+  });
+
+  test('warns about what a factory would ask about, naming what is concerned', () => {
+    const issues = checkTechpack({
+      ...complete,
+      colorways: [{ ...complete.colorways[0], zones: {} }],
+      materials: [{ ...complete.materials[0], composition: ' ', weightGsm: 0 }],
+      bom: [complete.bom[0], { ...complete.bom[0], id: id(0), materialId: null }],
+      measurements: [{ ...complete.measurements[0], tolPlus: 0, tolMinus: 0, grades: { S: -300 } }],
+    });
+    expect(issues.every((issue) => !issue.blocking)).toBe(true);
+    expect(Object.fromEntries(issues.map((issue) => [issue.code, issue.detail]))).toEqual({
+      zoneUncoloured: 'Cerise',
+      bomWaiting: '1',
+      fabricNoComposition: 'Molleton',
+      fabricNoWeight: 'Molleton',
+      noCareLabel: '',
+      noTolerance: 'A',
+      gradingIncomplete: 'A',
+    });
   });
 });

@@ -2,7 +2,7 @@
 // Usage: npm run build && npm run e2e   (uses the Chrome installed on this machine)
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
@@ -502,6 +502,37 @@ try {
   await page.getByTestId('scenario').nth(1).waitFor();
   assert.equal(await amount(page.getByTestId('scenario').nth(1), 'landed-cost'), '44,22 $');
   step('costing compares a local and an imported scenario, with exchange rate, duty and a hand-set retail price');
+
+  // ── Tech pack ──
+  await page.getByRole('link', { name: /Fiche technique/ }).click();
+  await page.getByText('9 ligne(s) de nomenclature sans matière.').waitFor();
+  await page.getByText('Zones sans couleur dans : Coloris 1, Coloris 1 (copie).').waitFor();
+  await page.getByText('Gradation incomplète pour : H.').waitFor();
+  assert.equal(await page.getByText('À corriger avant d’émettre').count(), 0);
+  const pdfOf = async (path) => {
+    const response = await fetch(`${BASE}${path}`, { headers: { cookie: await cookieHeader() } });
+    assert.equal(response.headers.get('content-type'), 'application/pdf');
+    return Buffer.from(await response.arrayBuffer());
+  };
+  const previewHref = await page.getByRole('link', { name: 'Aperçu PDF' }).getAttribute('href');
+  const previewPdf = await pdfOf(previewHref);
+  assert.equal(previewPdf.subarray(0, 5).toString(), '%PDF-');
+  if (shots) writeFileSync(join(shots, 'techpack-fr.pdf'), previewPdf);
+  await page.getByLabel('Note de version').fill('Premier envoi à l’atelier');
+  await page.getByRole('button', { name: 'Émettre la version 1' }).click();
+  await page.getByRole('link', { name: 'Version 1' }).waitFor();
+  await page.getByLabel('Langue de la fiche').selectOption('en');
+  await page.getByRole('button', { name: 'Émettre la version 2' }).click();
+  await page.getByRole('link', { name: 'Version 2' }).waitFor();
+  const issuedVersions = await records(`techpackVersion?styleId=${styleId}`);
+  assert.deepEqual(issuedVersions.map((v) => [v.number, v.locale, v.note]), [[1, 'fr', 'Premier envoi à l’atelier'], [2, 'en', '']]);
+  const englishPdf = await pdfOf(issuedVersions[1].fileUrl);
+  if (shots) writeFileSync(join(shots, 'techpack-en.pdf'), englishPdf);
+  await shot('04i-techpack');
+  await page.getByRole('button', { name: 'Supprimer la version 1' }).click();
+  await page.getByRole('link', { name: 'Version 1' }).waitFor({ state: 'detached' });
+  assert.equal((await fetch(`${BASE}${issuedVersions[0].fileUrl}`, { headers: { cookie: await cookieHeader() } })).status, 404);
+  step('tech pack lists what is missing, previews, issues numbered versions in either language and deletes them with their file');
   await page.getByRole('link', { name: /Résumé/ }).click();
 
   // Collection listing

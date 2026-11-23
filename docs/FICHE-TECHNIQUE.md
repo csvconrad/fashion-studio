@@ -25,9 +25,11 @@ Les coûts et les prix n'apparaissent jamais dans la fiche technique : ce sont d
 
 Avant l'export, l'outil signale :
 
-- **Bloquant** : pas de croquis face ou dos ; nomenclature vide ; aucun point de mesure ; taille de base absente.
-- **À corriger** : matière sans composition ou sans grammage ; zone de coloris sans couleur ; point de mesure sans tolérance ; gradation incomplète ; couture sans annotation de point ; aucune étiquette de composition et d'entretien.
+- **Bloquant** (empêche d'émettre une version) : croquis de face ou de dos vide ; nomenclature vide ; aucun point de mesure.
+- **À vérifier** : ligne de nomenclature sans matière ; tissu sans composition ou sans grammage ; aucune étiquette ; aucun coloris ou zone sans couleur ; point de mesure sans valeur ou sans tolérance ; gradation incomplète ; aucune annotation de construction.
 
 ## Versions
 
-Une version est une photographie figée des données du modèle, avec son PDF. Elle porte un numéro, une date, une langue et une note. Modifier le modèle ne change pas les versions émises ; le journal indique ce qui a changé depuis la dernière version.
+Une version est un PDF figé. Elle porte un numéro, une date, une langue et une note. Modifier le modèle ne change pas les versions émises. L'aperçu, lui, montre toujours l'état courant.
+
+À venir : un journal de ce qui a changé depuis la version précédente.

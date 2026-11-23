@@ -10,7 +10,7 @@ Chaque phase livre quelque chose d'utilisable. Le détail des modules est dans `
 | 3. Croquis et coloris | Éditeur vectoriel, trois premiers paquets de vêtements, zones, coloris, annotations | Premier croquis technique exportable | Fait, voir « Reste à faire » |
 | 4. Matières et mesures | Bibliothèques, nomenclature, points de mesure, gradation | Nomenclature chiffrée et tableau de mesures gradé | Fait |
 | 5. Coûts et prix | Moteur de calcul, scénarios | Prix de vente justifié | Fait |
-| 6. Fiche technique | PDF français / anglais, versions, contrôle de complétude | Dossier envoyable à un atelier | À faire |
+| 6. Fiche technique | PDF français / anglais, versions, contrôle de complétude | Dossier envoyable à un atelier | Fait |
 | 7. IA | Rendus, assistante, aide aux coûts | | À faire |
 | 8. Patrons | FreeSewing, export PDF | | À faire |
 | 9. Suivi | Échantillons, catalogue, paquets de vêtements restants | | À faire |
@@ -26,6 +26,8 @@ Prévu dans `docs/MODULES.md` et pas encore construit :
 - **Vignettes de croquis** sur les cartes de modèles d'une collection.
 - **Aperçu des liens** dans le tableau d'idées (seul le nom du site s'affiche).
 - **Points de mesure repérés sur le croquis** : le tableau de mesures existe, pas encore le schéma qui situe chaque point.
+- **Journal des changements entre versions** de la fiche technique : chaque version est un PDF figé, sans comparaison automatique avec la précédente.
+- **Visuels WebP et GIF** des placements : le PDF n'affiche que les visuels PNG et JPEG.
 - **Réordonner** les lignes de nomenclature et les points de mesure.
 - **Gestion des couleurs dans la bibliothèque** : les couleurs se gèrent depuis l'étape Coloris.
 

@@ -16,6 +16,7 @@
     "better-sqlite3": "^13.2.0",
     "hono": "^4.13.20",
     "paper": "^0.17.0",
+    "pdfmake": "^0.3.15",
     "perfect-freehand": "^1.2.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

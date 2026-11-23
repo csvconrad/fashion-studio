@@ -251,6 +251,16 @@ export const costScenarioSchema = z.object({
   order: z.number().int(),
 });
 
+/** A tech pack issued for a style: a numbered PDF that later edits of the style do not change. */
+export const techpackVersionSchema = z.object({
+  ...record,
+  styleId: z.uuid(),
+  number: z.number().int().min(1),
+  locale: z.enum(LOCALES),
+  note: z.string().max(500),
+  fileUrl,
+});
+
 export type ZoneFill = z.infer<typeof zoneFillSchema>;
 export type Placement = z.infer<typeof placementSchema>;
 
@@ -287,6 +297,7 @@ export const entities = {
   },
   measurement: { schema: measurementSchema, parents: [{ collection: 'style', key: 'styleId' }] as ParentRef[] },
   costScenario: { schema: costScenarioSchema, parents: [{ collection: 'style', key: 'styleId' }] as ParentRef[] },
+  techpackVersion: { schema: techpackVersionSchema, parents: [{ collection: 'style', key: 'styleId' }] as ParentRef[] },
 } satisfies Record<string, EntityDef>;
 
 const definitions: Record<CollectionName, EntityDef> = entities;
@@ -303,7 +314,8 @@ export type CollectionName =
   | 'material'
   | 'bomItem'
   | 'measurement'
-  | 'costScenario';
+  | 'costScenario'
+  | 'techpackVersion';
 export type Entity<K extends CollectionName> = z.infer<(typeof entities)[K]['schema']>;
 export type EntityInput<K extends CollectionName> = Omit<Entity<K>, 'createdAt' | 'updatedAt'>;
 export type Filter = { key: string; value: string };

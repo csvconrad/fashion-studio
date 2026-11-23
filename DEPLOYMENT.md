@@ -25,6 +25,7 @@ npm start
 | `SESSION_SECRET` | Chaîne aléatoire longue, signe la session | Oui |
 | `PORT` | Port d'écoute (3000 par défaut) | Non |
 | `DATA_DIR` | Dossier de la base et des fichiers (`./data` par défaut) | Non |
+| `PACKS_DIR` | Dossier des paquets de vêtements (`./garment-packs` par défaut) ; à définir si le serveur n'est pas lancé depuis la racine du dépôt | Non |
 
 Les clés des services d'IA s'ajouteront ici à la phase 7.
 

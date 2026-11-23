@@ -65,6 +65,12 @@ Tous les calculs métier (coûts, prix, gradation, conversions d'unités et de d
 
 Les coloris n'utilisent pas Paper.js : `applyColorway` travaille sur le texte du SVG exporté, ce qui permettra de l'appeler tel quel côté serveur pour la fiche technique. Les aperçus passent par `<img>`, qui n'exécute aucun script contenu dans un SVG.
 
+## Fiche technique
+
+Le serveur importe du code de `src/core` (traductions, coloris, gradation, unités) : ces fichiers ne dépendent ni de React ni du navigateur, pour que l'interface et le PDF calculent exactement la même chose. Les libellés des paquets de vêtements sont lus sur disque dans `garment-packs/` (ou `PACKS_DIR`).
+
+pdfmake ne peut lire que ses polices et le dossier `data/files/`, et ne télécharge rien.
+
 ## Internationalisation
 
 Dictionnaires français et anglais dans `src/core/i18n`. `t(clé)` suit la langue de l'interface ; `translate(langue, clé)` sert à la fiche technique, dont la langue est choisie à l'export.

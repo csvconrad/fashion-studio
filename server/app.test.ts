@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { createApp } from './app.ts';
+import { packInfo } from './packs.ts';
+import { buildTechpack, collectTechpack } from './techpack.ts';
 import { openDb } from './db.ts';
 
 const BRAND = '11111111-1111-4111-8111-111111111111';
@@ -27,6 +29,7 @@ let app: ReturnType<typeof createApp>;
 let cookie: string;
 let clock: Date;
 let filesDir: string;
+let db: ReturnType<typeof openDb>;
 
 const call = (method: string, path: string, body?: unknown, auth = true) =>
   app.request(path, {
@@ -38,7 +41,8 @@ const call = (method: string, path: string, body?: unknown, auth = true) =>
 beforeEach(async () => {
   clock = new Date('2026-11-22T10:00:00.000Z');
   filesDir = mkdtempSync(join(tmpdir(), 'atelier-test-'));
-  app = createApp({ db: openDb(':memory:'), filesDir, password: 'secret-pw', secret: 'test-secret', now: () => clock });
+  db = openDb(':memory:');
+  app = createApp({ db, filesDir, password: 'secret-pw', secret: 'test-secret', now: () => clock });
   const login = await call('POST', '/api/login', { password: 'secret-pw' }, false);
   cookie = login.headers.get('set-cookie')!.split(';')[0];
 });
@@ -191,4 +195,85 @@ describe('references', () => {
     const left = (await (await call('GET', `/api/data/bomItem?styleId=${STYLE}`)).json()) as { id: string }[];
     expect(left.map((item) => item.id)).toEqual([LINE_A]);
   });
+});
+
+describe('tech pack', () => {
+  const uuid = (n: number) => `${String(n).repeat(8)}-aaaa-4aaa-8aaa-${String(n).repeat(12)}`;
+  const drawing =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><g id="garment"><path id="zone-body" d="M300 200h200v400h-200z" fill="#ffffff" stroke="#1c1917" stroke-width="2"/></g>' +
+    '<g id="sketch"><path d="M10 10l20 20" stroke="#1c1917"/></g><g id="notes"><text x="520" y="300" font-size="13" fill="#1c1917">Surpiqûre 2 aiguilles</text></g></svg>';
+
+  async function seed() {
+    await call('PUT', `/api/data/brand/${BRAND}`, brand);
+    await call('PUT', `/api/data/collection/${COLLECTION}`, collection);
+    await call('PUT', `/api/data/style/${STYLE}`, { ...style, qualityNotes: 'Lavage 30 °C sans boulochage.' });
+    for (const [order, view] of ['front', 'back'].entries()) {
+      await call('PUT', `/api/data/sketch/${uuid(order + 1)}`, { styleId: STYLE, view, name: '', doc: '', svg: drawing, zones: [{ id: 'zone-body', label: '' }], order });
+    }
+    await call('PUT', `/api/data/color/${uuid(3)}`, { brandId: BRAND, name: 'Rouge cerise', hex: '#e11d48', reference: '18-1764 TCX' });
+    await call('PUT', `/api/data/colorway/${uuid(4)}`, {
+      styleId: STYLE, name: 'Cerise', order: 0,
+      zones: { 'zone-body': { colorId: uuid(3), pattern: 'none', secondColorId: null, scale: 1 } },
+      placements: [{ id: uuid(9), name: 'Logo poitrine', technique: 'embroidery', view: 'front', fileUrl: '', x: 0.5, y: 0.35, size: 0.2, width: 800, height: 300, note: 'Centré' }],
+    });
+    await call('PUT', `/api/data/material/${uuid(5)}`, {
+      brandId: BRAND, kind: 'fabric', name: 'Molleton gratté', reference: 'ML-320', composition: '80 % coton, 20 % polyester', weightGsm: 320, width: 18000,
+      unit: 'm', price: { amount: 1450, currency: 'CAD' }, moq: 0, supplierId: null, photoUrl: '', notes: '',
+    });
+    await call('PUT', `/api/data/bomItem/${uuid(6)}`, { styleId: STYLE, materialId: uuid(5), kind: 'fabric', placement: 'Corps et manches', consumption: 1.8, waste: 0.08, colorwayId: null, note: '', order: 0 });
+    await call('PUT', `/api/data/bomItem/${uuid(7)}`, { styleId: STYLE, materialId: null, kind: 'label', placement: 'Étiquette de composition', consumption: 1, waste: 0, colorwayId: null, note: '', order: 1 });
+    await call('PUT', `/api/data/measurement/${uuid(8)}`, { styleId: STYLE, code: 'A', label: 'Largeur de poitrine', method: 'À plat', base: 5800, tolPlus: 100, tolMinus: 100, grades: { S: -300, L: 300 }, order: 0 });
+  }
+
+  const textOf = (node: unknown): string => JSON.stringify(node);
+  const build = (locale: 'fr' | 'en') =>
+    buildTechpack(collectTechpack(db, STYLE)!, { locale, version: 2, note: '', date: clock, pack: packInfo('hoodie'), filesDir });
+
+  test('the document carries every section in the requested language and never a price', async () => {
+    await seed();
+    const french = textOf(build('fr'));
+    for (const expected of ['Sweat Aurore', 'FW27-001', 'Sweat à capuche', 'Version 2', 'Nomenclature', 'Molleton gratté', 'ML-320', '320 g/m²', '180,0 cm', '1,8 m',
+      'À choisir (Étiquette)', 'Cerise', 'Rouge cerise', '18-1764 TCX', 'Corps', 'Logo poitrine', 'Broderie', '8,0 cm × 3,0 cm', 'Tableau de mesures', '55,0 cm', '61,0 cm',
+      'Étiquetage et emballage', 'Lavage 30 °C sans boulochage.']) {
+      expect(french, expected).toContain(expected);
+    }
+    const english = textOf(build('en'));
+    for (const expected of ['Bill of materials', 'Hoodie', 'To choose (Label)', 'Embroidery', 'Measurement chart', '58.0 cm', 'Body']) expect(english, expected).toContain(expected);
+    for (const forbidden of ['14,50', '14.50', '1450', 'CAD']) expect(french, forbidden).not.toContain(forbidden);
+  });
+
+  test('sketch pages show the technical drawing; only the construction page shows annotations; freehand is never shown', async () => {
+    await seed();
+    const svgs = [...textOf(build('fr')).matchAll(/"svg":"((?:[^"\\]|\\.)*)"/g)].map((match) => match[1]);
+    expect(svgs.length).toBeGreaterThanOrEqual(8);
+    expect(svgs.filter((svg) => svg.includes('Surpiqûre'))).toHaveLength(2);
+    expect(svgs.some((svg) => svg.includes('M10 10l20 20'))).toBe(false);
+    expect(svgs.filter((svg) => svg.includes('#e11d48')).length).toBeGreaterThanOrEqual(3);
+    expect(svgs.filter((svg) => svg.includes('<circle')).length).toBe(1);
+  });
+
+  test('preview returns a PDF; issuing numbers versions, stores the files and is refused while the style is incomplete', async () => {
+    await call('PUT', `/api/data/brand/${BRAND}`, brand);
+    await call('PUT', `/api/data/collection/${COLLECTION}`, collection);
+    await call('PUT', `/api/data/style/${STYLE}`, style);
+    expect((await call('POST', `/api/techpack/${STYLE}`, { locale: 'fr' })).status).toBe(409);
+    expect((await call('GET', `/api/techpack/${STYLE}/preview`, undefined, false)).status).toBe(401);
+    expect((await call('GET', `/api/techpack/${uuid(0)}/preview`)).status).toBe(404);
+
+    await seed();
+    const preview = await call('GET', `/api/techpack/${STYLE}/preview?locale=en`);
+    expect(preview.headers.get('content-type')).toBe('application/pdf');
+    expect(Buffer.from(await preview.arrayBuffer()).subarray(0, 5).toString()).toBe('%PDF-');
+    expect(readdirSync(filesDir)).toEqual([]);
+
+    const first = (await (await call('POST', `/api/techpack/${STYLE}`, { locale: 'fr', note: 'Premier envoi' })).json()) as { number: number; fileUrl: string; id: string };
+    const second = (await (await call('POST', `/api/techpack/${STYLE}`, { locale: 'en' })).json()) as { number: number; locale: string };
+    expect([first.number, second.number, second.locale]).toEqual([1, 2, 'en']);
+    const file = await call('GET', first.fileUrl);
+    expect(file.headers.get('content-type')).toBe('application/pdf');
+    expect(readdirSync(filesDir)).toHaveLength(2);
+
+    await call('DELETE', `/api/data/techpackVersion/${first.id}`);
+    expect(readdirSync(filesDir)).toHaveLength(1);
+  }, 20_000);
 });

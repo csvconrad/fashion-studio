@@ -27,10 +27,11 @@ Marque (brand)
            ├── Coloris (colorway)          zone → couleur ou motif ; placements
            ├── Ligne de nomenclature (bomItem) ──► Matière
            ├── Point de mesure (measurement)
-           └── Scénario de coûts (costScenario)
+           ├── Scénario de coûts (costScenario)
+           └── Version de fiche technique (techpackVersion)
 ```
 
-À venir avec les phases suivantes : version de fiche technique, échantillon.
+À venir avec les phases suivantes : échantillon.
 
 | Entité | Champs principaux |
 |---|---|
@@ -54,6 +55,12 @@ Les schémas exacts sont dans `shared/schema.ts` (Zod) et font foi.
 Une ligne de nomenclature peut attendre sa matière : elle garde alors la famille attendue (« tissu à choisir »). Supprimer une matière supprime les lignes qui l'utilisent ; supprimer un fournisseur laisse ses matières en place.
 
 Un point de mesure stocke sa valeur à la taille de base et, pour chaque autre taille, l'écart par rapport à cette valeur. Changer la valeur de base décale donc toutes les tailles. Une taille sans écart est « non gradée ». Les calculs sont dans `src/core/grading.ts`.
+
+### Fiche technique
+
+La fiche n'est pas stockée : le serveur l'assemble à la demande à partir des données du modèle (`server/techpack.ts`) et la rend en PDF. `GET /api/techpack/<modèle>/preview` renvoie la fiche telle qu'elle est maintenant ; `POST /api/techpack/<modèle>` émet une version, c'est-à-dire un PDF numéroté enregistré dans `data/files/` et un enregistrement `techpackVersion` (numéro, langue, note, fichier). Les modifications ultérieures du modèle ne changent pas les versions émises.
+
+Le contrôle de complétude (`src/core/techpack.ts`) est le même dans l'interface et sur le serveur, qui refuse d'émettre une version tant qu'il reste un point bloquant.
 
 ### Coûts
 
