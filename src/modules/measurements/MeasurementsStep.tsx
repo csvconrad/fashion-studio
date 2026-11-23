@@ -1,11 +1,15 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { svgDataUri, technicalDrawing, withDimensions } from '../../core/colorway.ts';
-import { deleteRecord, patchRecord, saveRecord, useRecordFields, useRecords, type Entity } from '../../core/data/index.ts';
+import { deleteRecord, patchRecord, saveRecord, useAiEnabled, useRecordFields, useRecords, type Entity } from '../../core/data/index.ts';
 import { packMeasurements } from '../../core/garments/index.ts';
 import { gradedValue, ungradedSizes, uniformGrades, uniformStep } from '../../core/grading.ts';
 import { useLocale, useT } from '../../core/i18n/index.ts';
 import { Button, Notice, QueryState, Term, inputClass } from '../../ui/index.tsx';
+import { ProposalError, ProposalList } from '../assistant/Proposals.tsx';
+import { useSuggestion } from '../assistant/suggestions.ts';
 import { LengthInput } from '../brand/inputs.tsx';
+import { formatLength } from '../../core/units.ts';
+import { useBrand } from '../brand/context.ts';
 
 type Measurement = Entity<'measurement'>;
 
@@ -97,6 +101,11 @@ export function MeasurementsStep({ style }: { style: Entity<'style'> }) {
   const locale = useLocale();
   const query = useRecords('measurement', { key: 'styleId', value: style.id });
   const [failed, setFailed] = useState(false);
+  const brand = useBrand();
+  const aiEnabled = useAiEnabled();
+  const proposals = useSuggestion(style.id, 'measurements');
+  // Codes given to points added from proposals before the list has reloaded.
+  const addedCodes = useRef<string[]>([]);
 
   if (!query.data) return <QueryState loading failed={query.failed} />;
 
@@ -303,7 +312,43 @@ export function MeasurementsStep({ style }: { style: Entity<'style'> }) {
               </tbody>
             </table>
           </div>
-          {addButton}
+          <div className="flex flex-wrap gap-2">
+            {addButton}
+            {aiEnabled && (
+              <Button variant="secondary" disabled={proposals.loading} onClick={() => void proposals.ask()}>
+                {proposals.loading ? t('estimate.loading') : t('proposals.askPom')}
+              </Button>
+            )}
+          </div>
+          {proposals.failed && <ProposalError />}
+          {proposals.result && (
+            <ProposalList
+              title={t('proposals.pomTitle')}
+              items={proposals.result.points}
+              describe={(point) => ({
+                name: point.label,
+                detail: `${formatLength(Math.round(point.baseCm * 100), brand.unitSystem, locale)} ± ${formatLength(Math.round(point.toleranceCm * 100), brand.unitSystem, locale)}`,
+                reasoning: point.reasoning,
+              })}
+              onAdd={async (point) => {
+                // Codes are taken from what is stored now, so that points added in a row get different letters.
+                const taken = (await saveRecord('measurement', {
+                  id: crypto.randomUUID(),
+                  styleId: style.id,
+                  code: nextCode([...points.map((existing) => existing.code), ...addedCodes.current]),
+                  label: point.label.slice(0, 120) || t('pom.newLabel'),
+                  method: point.method.slice(0, 300),
+                  base: Math.max(0, Math.round(point.baseCm * 100)),
+                  tolPlus: Math.max(0, Math.round(point.toleranceCm * 100)),
+                  tolMinus: Math.max(0, Math.round(point.toleranceCm * 100)),
+                  grades: uniformGrades(sizes, style.baseSize, Math.round(point.stepCm * 100)) ?? {},
+                  order: Date.now() % 1_000_000_000,
+                })).code;
+                addedCodes.current.push(taken);
+              }}
+              onClose={(remaining) => proposals.set(remaining && { points: remaining })}
+            />
+          )}
           <p className="max-w-3xl text-xs text-stone-500">{t('pom.help')}</p>
           <GuideDiagram style={style} points={points} onPlace={(point, guide) => void save(point, { guide })} />
         </>

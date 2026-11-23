@@ -7,6 +7,8 @@ import { packBom } from '../../core/garments/index.ts';
 import { useLocale, useT } from '../../core/i18n/index.ts';
 import { formatMoney, formatNumber } from '../../core/units.ts';
 import { Button, Notice, QueryState, Term, inputClass } from '../../ui/index.tsx';
+import { ProposalError, ProposalList } from '../assistant/Proposals.tsx';
+import { useSuggestion } from '../assistant/suggestions.ts';
 import { useBrand } from '../brand/context.ts';
 import { NumberInput } from '../brand/inputs.tsx';
 
@@ -21,6 +23,7 @@ export function BomStep({ style }: { style: Entity<'style'> }) {
   const colorways = useRecords('colorway', { key: 'styleId', value: style.id });
   const [failed, setFailed] = useState(false);
   const aiEnabled = useAiEnabled();
+  const proposals = useSuggestion(style.id, 'bom');
   const [estimate, setEstimate] = useState<CostEstimate | 'loading' | 'error' | null>(null);
 
   if (!lines.data || !materials.data || !colorways.data) {
@@ -197,6 +200,11 @@ export function BomStep({ style }: { style: Entity<'style'> }) {
           <div className="flex flex-wrap items-center gap-3">
             {addButton}
             {aiEnabled && (
+              <Button variant="secondary" disabled={proposals.loading} onClick={() => void proposals.ask()}>
+                {proposals.loading ? t('estimate.loading') : t('proposals.askBom')}
+              </Button>
+            )}
+            {aiEnabled && (
               <Button variant="secondary" disabled={estimate === 'loading'} onClick={() => void askEstimate()}>
                 {estimate === 'loading' ? t('estimate.loading') : t('estimate.ask')}
               </Button>
@@ -205,6 +213,24 @@ export function BomStep({ style }: { style: Entity<'style'> }) {
               {t('bom.openLibrary')}
             </Link>
           </div>
+          {proposals.failed && <ProposalError />}
+          {proposals.result && (
+            <ProposalList
+              title={t('proposals.bomTitle')}
+              items={proposals.result.lines}
+              describe={(line) => ({ name: line.placement, detail: `${t(`materialKind.${line.kind}`)} · ${formatNumber(line.consumption, locale)}`, reasoning: line.reasoning })}
+              onAdd={(line) =>
+                saveRecord('bomItem', {
+                  ...blank(Date.now() % 1_000_000_000),
+                  kind: line.kind,
+                  placement: line.placement.slice(0, 120),
+                  consumption: Math.max(0, line.consumption),
+                  waste: line.kind === 'fabric' ? 0.05 : 0,
+                })
+              }
+              onClose={(remaining) => proposals.set(remaining && { lines: remaining })}
+            />
+          )}
           {estimate === 'error' && <Notice tone="error">{t('estimate.error')}</Notice>}
           {typeof estimate === 'object' && estimate && (
             <section data-testid="estimate" className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">

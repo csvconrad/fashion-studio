@@ -1,6 +1,6 @@
 import { Suspense, lazy, useState, type FormEvent } from 'react';
 import { Link, NavLink, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { deleteRecord, useRecord, type Entity } from '../../core/data/index.ts';
+import { aiSuggest, deleteRecord, useAiEnabled, useRecord, type Entity } from '../../core/data/index.ts';
 import { garmentLabel } from '../../core/garments/index.ts';
 import { useLocale, useT } from '../../core/i18n/index.ts';
 import { Button, Notice, PageHeader, QueryState } from '../../ui/index.tsx';
@@ -36,10 +36,27 @@ function Overview({ style }: { style: Entity<'style'> }) {
     qualityNotes: style.qualityNotes,
   });
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const aiEnabled = useAiEnabled();
+  const [drafting, setDrafting] = useState(false);
+  const [drafted, setDrafted] = useState(false);
+
+  /** Puts the assistant's quality requirements in the field; they are saved only with the form. */
+  async function draftQuality() {
+    setDrafting(true);
+    try {
+      const { text } = await aiSuggest(style.id, 'quality');
+      setValues((current) => ({ ...current, qualityNotes: text.slice(0, 4000) }));
+      setDrafted(true);
+    } catch {
+      setState('error');
+    }
+    setDrafting(false);
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setState('saving');
+    setDrafted(false);
     try {
       setState((await saveStyle(style.id, style.collectionId, values)) ? 'saved' : 'idle');
     } catch {
@@ -59,6 +76,14 @@ function Overview({ style }: { style: Entity<'style'> }) {
   return (
     <form onSubmit={submit} onChange={() => setState('idle')} className="max-w-2xl space-y-4">
       <StyleFields values={values} onChange={setValues} full />
+      {aiEnabled && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="secondary" disabled={drafting} onClick={() => void draftQuality()}>
+            {drafting ? t('estimate.loading') : t('proposals.askQuality')}
+          </Button>
+          {drafted && <span className="text-xs text-amber-700">{t('proposals.qualityDrafted')}</span>}
+        </div>
+      )}
       {state === 'error' && <Notice tone="error">{t('common.saveError')}</Notice>}
       <div className="flex flex-wrap items-center gap-3 pt-2">
         <Button type="submit" disabled={state === 'saving'}>

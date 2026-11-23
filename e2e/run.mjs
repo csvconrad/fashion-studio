@@ -654,7 +654,35 @@ try {
   await bomLines.first().getByLabel('Consommation (m)').fill('1,8');
   await bomLines.first().getByLabel('Consommation (m)').blur();
   await page.waitForFunction(() => document.querySelector('[data-testid=line-cost]').textContent.includes('28,19'));
-  step('assistant answers in a side panel and keeps the conversation; estimates change a line only when applied');
+  // Proposals: a line, a point of measure and quality requirements, each added only on request.
+  const lineCount = (await records(`bomItem?styleId=${styleId}`)).length;
+  await page.getByRole('button', { name: 'Proposer des lignes (IA)' }).click();
+  await page.getByTestId('proposals').getByText('Renfort d’encolure').waitFor();
+  assert.equal((await records(`bomItem?styleId=${styleId}`)).length, lineCount);
+  await page.getByTestId('proposals').getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await page.getByTestId('proposals').waitFor({ state: 'detached' });
+  const proposed = (await records(`bomItem?styleId=${styleId}`)).find((line) => line.placement === 'Renfort d’encolure');
+  assert.deepEqual([proposed.kind, proposed.consumption, proposed.materialId], ['trim', 0.4, null]);
+  await page.getByRole('button', { name: 'Supprimer la ligne Renfort d’encolure' }).click();
+  await page.waitForFunction((n) => document.querySelectorAll('[data-testid=bom-line]').length === n, lineCount);
+
+  await page.getByRole('link', { name: /Mesures/ }).click();
+  await page.getByRole('button', { name: 'Proposer des points (IA)' }).click();
+  await page.getByTestId('proposals').getByText('26,0 cm ± 1,0 cm').waitFor();
+  await page.getByTestId('proposals').getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await page.getByLabel('Nom du point I').waitFor();
+  const hoodWidth = (await records(`measurement?styleId=${styleId}`)).find((point) => point.label === 'Largeur de capuche');
+  assert.deepEqual([hoodWidth.code, hoodWidth.base, hoodWidth.grades], ['I', 2600, { S: -50, L: 50, XL: 100 }]);
+  await page.getByRole('button', { name: 'Supprimer le point I' }).click();
+
+  await page.getByRole('link', { name: /Résumé/ }).click();
+  await page.getByRole('button', { name: 'Rédiger les exigences de qualité (IA)' }).click();
+  await page.getByText('Proposition de l’assistante : relisez-la, puis enregistrez.').waitFor();
+  assert.equal(await page.getByLabel('Exigences de qualité').inputValue(), 'Exigences d’essai : lavage à 30 °C.');
+  assert.equal((await records(`style/${styleId}`)).qualityNotes, 'Lavage à 30 °C sans boulochage.', 'a draft must not be saved by itself');
+  await page.reload();
+  await page.getByRole('heading', { name: 'Sweat Aurore' }).waitFor();
+  step('assistant answers in a side panel and keeps the conversation; estimates and proposals change nothing until applied');
 
   // ── Pattern ──
   await page.getByRole('link', { name: /Patron/ }).click();

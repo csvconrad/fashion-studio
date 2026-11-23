@@ -28,3 +28,34 @@ export const chatRequestSchema = z.object({
     .min(1)
     .max(40),
 });
+
+/**
+ * Proposals the assistant can make for a style. Each is shown to the user, who adds
+ * what she wants; nothing is created by the request itself.
+ */
+export const suggestionSchemas = {
+  /** Bill of materials lines the style seems to lack. */
+  bom: z.object({
+    lines: z.array(
+      z.object({
+        placement: z.string(),
+        kind: z.enum(['fabric', 'trim', 'label', 'packaging']),
+        /** For one garment: metres for a fabric, a count for anything else. */
+        consumption: z.number(),
+        reasoning: z.string(),
+      }),
+    ),
+  }),
+  /** Points of measure the chart seems to lack, for the finished garment laid flat, in centimetres. */
+  measurements: z.object({
+    points: z.array(
+      z.object({ label: z.string(), method: z.string(), baseCm: z.number(), toleranceCm: z.number(), stepCm: z.number(), reasoning: z.string() }),
+    ),
+  }),
+  /** Quality requirements to give the factory. */
+  quality: z.object({ text: z.string() }),
+};
+
+export type SuggestionKind = keyof typeof suggestionSchemas;
+export type Suggestion<K extends SuggestionKind> = z.infer<(typeof suggestionSchemas)[K]>;
+export const SUGGESTION_KINDS = Object.keys(suggestionSchemas) as SuggestionKind[];

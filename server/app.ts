@@ -6,10 +6,10 @@ import { stream } from 'hono/streaming';
 import { deleteCookie, getSignedCookie, setSignedCookie } from 'hono/cookie';
 import { ZodError } from 'zod';
 import { entities, isCollectionName, isFilterKey, LOCALES, requiredRefs, stampRecord, type Filter, type Locale } from '../shared/schema.ts';
-import { chatRequestSchema } from '../shared/ai.ts';
+import { chatRequestSchema, SUGGESTION_KINDS } from '../shared/ai.ts';
 import { describeChange } from '../src/core/i18n/translate.ts';
 import { checkTechpack, diffSnapshots, snapshotTechpack, type Snapshot } from '../src/core/techpack.ts';
-import { assistantSystemPrompt, describeStyle, estimateSystemPrompt } from './ai-context.ts';
+import { assistantSystemPrompt, describeStyle, estimateSystemPrompt, suggestionSystemPrompt } from './ai-context.ts';
 import { AiRefusal, type Ai } from './ai.ts';
 import { packInfo } from './packs.ts';
 import { ANGLE_MEASUREMENTS, describeDesign, draftPattern } from './patterns.ts';
@@ -242,6 +242,21 @@ export function createApp({ db, filesDir, password, secret, now = () => new Date
     } catch (error) {
       if (error instanceof AiRefusal) return c.json({ error: 'refused' }, 422);
       console.error('estimate request failed:', error);
+      return c.json({ error: 'failed' }, 502);
+    }
+  });
+
+  /** Proposes additions to a style. Nothing is written: the interface creates what the user accepts. */
+  app.post('/api/ai/suggest/:styleId/:kind', async (c) => {
+    if (!ai) return c.json({ error: 'not_configured' }, 503);
+    const kind = SUGGESTION_KINDS.find((candidate) => candidate === c.req.param('kind'));
+    const data = collectTechpack(db, c.req.param('styleId'));
+    if (!kind || !data) return c.json({ error: 'not_found' }, 404);
+    try {
+      return c.json(await ai.suggest(kind, suggestionSystemPrompt(kind, data.brand.locale), describeStyle(data, packInfo(data.style.garmentType, packsDir))));
+    } catch (error) {
+      if (error instanceof AiRefusal) return c.json({ error: 'refused' }, 422);
+      console.error('suggestion request failed:', error);
       return c.json({ error: 'failed' }, 502);
     }
   });

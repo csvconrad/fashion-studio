@@ -26,7 +26,6 @@ Prévu dans `docs/MODULES.md` et pas encore construit :
 - **Boîte d'impression du navigateur** : les pages à imprimer (patron, catalogue) sont vérifiées, pas le dialogue d'impression lui-même, qu'un test ne peut pas piloter.
 - **Génération d'images** (croquis → rendu réaliste, variantes, motifs) : non construite. Claude ne génère pas d'images ; il faut choisir un fournisseur d'images et un budget.
 - **Essai de l'assistante avec le vrai service** : le code qui appelle l'API Claude n'a été vérifié qu'à la compilation et avec un faux modèle, faute de clé d'API sur la machine de développement. À essayer dès qu'une clé est configurée.
-- **Propositions structurées de l'assistante** (nomenclature, points de mesure, notes de construction à accepter d'un clic) : seule l'estimation des consommations l'est ; le reste passe par la conversation.
 
 - **Pièces interchangeables pour sept types de vêtement** : seuls le t-shirt (encolure, manches, poche) et le sweat à capuche (poche) en ont. Le mécanisme est en place ; il reste à dessiner les pièces.
 - **Repères libres dans l'éditeur** : la grille aimantée existe, pas les repères qu'on tire depuis une règle.

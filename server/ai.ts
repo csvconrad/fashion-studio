@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
-import { costEstimateSchema, type ChatMessage, type CostEstimate } from '../shared/ai.ts';
+import type { z } from 'zod';
+import { costEstimateSchema, suggestionSchemas, type ChatMessage, type CostEstimate, type Suggestion, type SuggestionKind } from '../shared/ai.ts';
 
 const MODEL = 'claude-opus-5-5';
 // Lets the API re-run a request on its recommended fallback model when a safety classifier declines it.
@@ -14,6 +15,8 @@ export type Ai = {
   chat(system: string, messages: ChatMessage[], onText: (text: string) => void): Promise<void>;
   /** Estimates material consumption and sewing time for a style described in `prompt`. */
   estimate(system: string, prompt: string): Promise<CostEstimate>;
+  /** Proposes additions to a style described in `prompt`: bill of materials lines, points of measure or quality requirements. */
+  suggest<K extends SuggestionKind>(kind: K, system: string, prompt: string): Promise<Suggestion<K>>;
 };
 
 /** The assistant backed by the Claude API, or null when no API credentials are configured. */
@@ -21,6 +24,22 @@ export function createAi(): Ai | null {
   if (process.env.ATELIER_FAKE_AI === '1') return fakeAi;
   if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) return null;
   const client = new Anthropic();
+
+  /** One request whose answer must match `schema`. */
+  async function structured<S extends z.ZodType>(schema: S, system: string, prompt: string): Promise<z.infer<S>> {
+    const response = await client.beta.messages.parse({
+      model: MODEL,
+      max_tokens: 16000,
+      betas: BETAS,
+      fallbacks: 'default',
+      output_config: { effort: 'medium', format: zodOutputFormat(schema) },
+      system,
+      messages: [{ role: 'user', content: prompt }],
+    });
+    if (response.stop_reason === 'refusal') throw new AiRefusal();
+    if (!response.parsed_output) throw new Error('the model returned no usable answer');
+    return response.parsed_output as z.infer<S>;
+  }
 
   return {
     async chat(system, messages, onText) {
@@ -40,20 +59,8 @@ export function createAi(): Ai | null {
       if ((await stream.finalMessage()).stop_reason === 'refusal') throw new AiRefusal();
     },
 
-    async estimate(system, prompt) {
-      const response = await client.beta.messages.parse({
-        model: MODEL,
-        max_tokens: 16000,
-        betas: BETAS,
-        fallbacks: 'default',
-        output_config: { effort: 'medium', format: zodOutputFormat(costEstimateSchema) },
-        system,
-        messages: [{ role: 'user', content: prompt }],
-      });
-      if (response.stop_reason === 'refusal') throw new AiRefusal();
-      if (!response.parsed_output) throw new Error('the model returned no usable estimate');
-      return response.parsed_output;
-    },
+    estimate: (system, prompt) => structured(costEstimateSchema, system, prompt),
+    suggest: (kind, system, prompt) => structured(suggestionSchemas[kind], system, prompt) as Promise<Suggestion<typeof kind>>,
   };
 }
 
@@ -76,5 +83,13 @@ const fakeAi: Ai = {
       sewingReasoning: 'Temps d’essai.',
       caveats: ['Valeurs factices pour les tests.'],
     };
+  },
+  async suggest(kind) {
+    const canned = {
+      bom: { lines: [{ placement: 'Renfort d’encolure', kind: 'trim', consumption: 0.4, reasoning: 'Proposition d’essai.' }] },
+      measurements: { points: [{ label: 'Largeur de capuche', method: 'À plat.', baseCm: 26, toleranceCm: 1, stepCm: 0.5, reasoning: 'Proposition d’essai.' }] },
+      quality: { text: 'Exigences d’essai : lavage à 30 °C.' },
+    };
+    return canned[kind] as Suggestion<typeof kind>;
   },
 };

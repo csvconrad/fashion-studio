@@ -75,3 +75,17 @@ Estimate the sewing time for one garment in an industrial workshop, in minutes, 
 
 Write each reasoning in one or two sentences, and list as caveats what you could not take into account (for example, a missing fabric width, an unusual construction, or details only visible on the sketch). Write reasoning and caveats in ${LANGUAGE[locale]}.`;
 }
+
+const SUGGESTION_TASKS = {
+  bom: `Propose the bill of materials lines this garment needs and does not have yet: fabrics, trims, labels and packaging. Do not repeat a line that is already there, even under another name. For each line give where it goes on the garment, its family, and the quantity one garment needs at the base size: metres for a fabric, a count for anything else. If the bill of materials already looks complete, return no lines.`,
+  measurements: `Propose the points of measure a factory needs to make this garment and that the chart does not have yet. Do not repeat a point that is already there. Each point is a measurement of the finished garment laid flat, in centimetres: give its name, how to take it in one sentence, its value at the base size, its tolerance, and how much it grows from one size to the next. If the chart already looks complete, return no points.`,
+  quality: `Write the quality requirements she should give the factory for this garment: what it must withstand in wear and care, and the tests worth asking for given its fabrics. Write five to eight short lines of plain text, one requirement per line, without headings or bullet characters. Keep what is already written when it is sound, and fold it in.`,
+};
+
+export function suggestionSystemPrompt(kind: keyof typeof SUGGESTION_TASKS, locale: Locale): string {
+  return `You help a beginner fashion designer complete the technical file of a garment she will have made by a factory. She reviews everything you propose and keeps only what she wants, so propose what a competent product developer would expect to find, with realistic central values rather than cautious extremes.
+
+${SUGGESTION_TASKS[kind]}
+
+Give each reasoning in one sentence. Write all text in ${LANGUAGE[locale]}.`;
+}

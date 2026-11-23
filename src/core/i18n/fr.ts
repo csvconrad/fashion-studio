@@ -562,6 +562,16 @@ export const fr = {
   'techpack.changesSince': 'Changements depuis la version {n}',
   'techpack.noChanges': 'Aucun changement depuis la version {n}.',
   'techpack.pending': 'Depuis la dernière version émise',
+  'proposals.askBom': 'Proposer des lignes (IA)',
+  'proposals.bomTitle': 'Lignes proposées par l’assistante',
+  'proposals.askPom': 'Proposer des points (IA)',
+  'proposals.pomTitle': 'Points de mesure proposés par l’assistante',
+  'proposals.askQuality': 'Rédiger les exigences de qualité (IA)',
+  'proposals.qualityDrafted': 'Proposition de l’assistante : relisez-la, puis enregistrez.',
+  'proposals.add': 'Ajouter',
+  'proposals.addAll': 'Tout ajouter',
+  'proposals.none': 'L’assistante n’a rien à proposer de plus.',
+  'proposals.warning': 'Propositions générées par une IA. Rien n’est ajouté tant que vous ne le demandez pas ; vérifiez les valeurs.',
 
   'glossary.title': 'Glossaire',
   'glossary.intro':

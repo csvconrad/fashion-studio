@@ -341,6 +341,12 @@ describe('assistant', () => {
         caveats: ['Laize inconnue.'],
       };
     },
+    async suggest(kind, system, prompt) {
+      seen = { ...seen, system, prompt };
+      if (behaviour === 'refuse') throw new AiRefusal();
+      const answers = { bom: { lines: [] }, measurements: { points: [] }, quality: { text: 'Lavage à 30 °C.' } };
+      return answers[kind] as never;
+    },
   };
   let ask: (method: string, path: string, body?: unknown) => Promise<Response>;
 
@@ -389,6 +395,20 @@ describe('assistant', () => {
     expect((await ask('POST', `/api/ai/chat/${STYLE}`, { messages: [{ role: 'assistant', content: 'Bonjour' }] })).status).toBe(400);
     expect((await ask('POST', `/api/ai/chat/${STYLE}`, { messages: [{ role: 'system', content: 'x' }] })).status).toBe(400);
     expect((await ask('POST', `/api/ai/chat/${BRAND}`, question)).status).toBe(404);
+  });
+
+  test('proposes additions by kind, in the brand language, and writes nothing', async () => {
+    expect(await (await ask('POST', `/api/ai/suggest/${STYLE}/quality`)).json()).toEqual({ text: 'Lavage à 30 °C.' });
+    expect(seen.system).toContain('quality requirements');
+    expect(seen.system).toContain('in French');
+    expect(seen.prompt).toContain('Sweat Aurore');
+    expect(await (await ask('POST', `/api/ai/suggest/${STYLE}/bom`)).json()).toEqual({ lines: [] });
+    expect(seen.system).toContain('bill of materials lines');
+    expect((await ask('POST', `/api/ai/suggest/${STYLE}/prices`)).status).toBe(404);
+    expect((await call('POST', `/api/ai/suggest/${STYLE}/bom`)).status).toBe(503);
+    expect(await (await call('GET', `/api/data/style/${STYLE}`)).json()).toMatchObject({ qualityNotes: '' });
+    behaviour = 'refuse';
+    expect((await ask('POST', `/api/ai/suggest/${STYLE}/measurements`)).status).toBe(422);
   });
 
   test('estimates only for existing lines and writes nothing', async () => {
