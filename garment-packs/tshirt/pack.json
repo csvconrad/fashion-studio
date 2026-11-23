@@ -30,6 +30,10 @@
     "zone-sleeve-left": {
       "fr": "Manche gauche",
       "en": "Left sleeve"
+    },
+    "zone-pocket": {
+      "fr": "Poche poitrine",
+      "en": "Chest pocket"
     }
   }
 }

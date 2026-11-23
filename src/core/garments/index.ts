@@ -82,3 +82,29 @@ export function packBom(packId: string): PackBomLine[] {
   const file = bomFiles[`../../../garment-packs/${packId}/bom.json`];
   return file ? bomSchema.parse(file) : [];
 }
+
+const componentSchema = z.object({
+  id: z.string().min(1),
+  /** Components of one category replace each other (one neckline, one kind of sleeve). */
+  category: z.string().min(1),
+  order: z.number(),
+  labels: text,
+  /** Names of the drawing's items this component takes the place of. */
+  removes: z.array(z.string().regex(/^(zone|part)-[a-z0-9-]+$/)),
+  /** Whether new pieces go under the rest of the drawing (sleeves) rather than where the removed ones were. */
+  below: z.boolean(),
+  /** SVG elements to add, by view. A view that is absent only has the removals applied. */
+  views: z.record(z.string(), z.string()),
+});
+
+export type GarmentComponent = z.infer<typeof componentSchema>;
+
+const componentFiles = import.meta.glob('../../../garment-packs/*/components/*.json', { eager: true, import: 'default' });
+
+/** Interchangeable pieces of a garment type (necklines, sleeves, pockets), grouped by category. */
+export function packComponents(packId: string): GarmentComponent[] {
+  return Object.entries(componentFiles)
+    .filter(([path]) => path.startsWith(`../../../garment-packs/${packId}/components/`))
+    .map(([, file]) => componentSchema.parse(file))
+    .sort((a, b) => a.category.localeCompare(b.category) || a.order - b.order);
+}

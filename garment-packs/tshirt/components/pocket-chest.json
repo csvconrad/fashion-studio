@@ -1,0 +1,16 @@
+{
+  "id": "pocket-chest",
+  "category": "pocket",
+  "order": 1,
+  "labels": {
+    "fr": "Poche poitrine",
+    "en": "Chest pocket"
+  },
+  "removes": [
+    "zone-pocket"
+  ],
+  "below": false,
+  "views": {
+    "front": "<path id=\"zone-pocket\" d=\"M 440 270 L 495 270 L 495 325 L 467.5 340 L 440 325 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/>"
+  }
+}

@@ -16,7 +16,7 @@ export const inputClass =
 
 const buttonVariants = {
   primary: 'bg-stone-900 text-white hover:bg-stone-700',
-  secondary: 'border border-stone-300 bg-white text-stone-800 hover:bg-stone-100',
+  secondary: 'border border-stone-300 bg-white text-stone-800 hover:bg-stone-100 aria-pressed:border-stone-900 aria-pressed:bg-stone-900 aria-pressed:text-white',
   danger: 'border border-red-200 bg-white text-red-700 hover:bg-red-50',
 };
 

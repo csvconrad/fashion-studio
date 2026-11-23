@@ -148,7 +148,7 @@ export const fr = {
   'sketch.tool.ellipse': 'Ellipse',
   'sketch.tool.freehand': 'Main levée',
   'sketch.tool.note': 'Annotation',
-  'sketch.hint.select': 'Cliquez une forme pour la sélectionner, glissez pour la déplacer, tirez un coin pour la redimensionner. Maj ajoute à la sélection. Espace + glisser déplace la vue.',
+  'sketch.hint.select': 'Cliquez une forme pour la sélectionner, glissez pour la déplacer, tirez un coin pour la redimensionner ou le rond du haut pour la faire tourner. Maj ajoute à la sélection. Espace + glisser déplace la vue.',
   'sketch.hint.node': 'Cliquez une forme pour voir ses points. Glissez un point ou une poignée. Double-clic sur le contour ajoute un point, Alt-clic alterne angle et courbe, Suppr retire le point.',
   'sketch.hint.pen': 'Cliquez pour poser un angle, cliquez-glissez pour une courbe. Cliquez le premier point pour fermer la forme, Entrée pour terminer. Maj contraint à 45°.',
   'sketch.hint.line': 'Glissez pour tracer une ligne droite. Maj contraint à 45°. Cochez « Pointillé » pour une surpiqûre.',
@@ -166,6 +166,7 @@ export const fr = {
   'sketch.toBack': 'Derrière',
   'sketch.zoomIn': 'Agrandir',
   'sketch.zoomOut': 'Réduire',
+  'sketch.grid': 'Grille',
   'sketch.fit': 'Ajuster',
   'sketch.save.saved': 'Enregistré',
   'sketch.save.pending': 'Enregistrement…',
@@ -536,6 +537,11 @@ export const fr = {
   'colorways.colorValueOf': 'Teinte de {name}',
   'colorways.colorNameOf': 'Nom de {name}',
   'colorways.colorReferenceOf': 'Référence de {name}',
+  'sketch.parts': 'Pièces',
+  'sketch.part.neck': 'Encolure',
+  'sketch.part.sleeves': 'Manches',
+  'sketch.part.pocket': 'Poche',
+  'sketch.partsHelp': 'Remplace la pièce du croquis par une autre. Les retouches faites sur la pièce remplacée sont perdues ; Annuler la rétablit.',
 
   'glossary.title': 'Glossaire',
   'glossary.intro':

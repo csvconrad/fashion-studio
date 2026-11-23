@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { svgDataUri } from '../../core/colorway.ts';
 import { deleteRecord, saveRecord, useRecords, type Entity } from '../../core/data/index.ts';
-import { loadFlat } from '../../core/garments/index.ts';
-import { useT, type MessageKey } from '../../core/i18n/index.ts';
+import { loadFlat, packComponents } from '../../core/garments/index.ts';
+import { isMessageKey, useLocale, useT, type MessageKey } from '../../core/i18n/index.ts';
 import { Button, Notice, QueryState, inputClass } from '../../ui/index.tsx';
 import { ARTBOARD, LAYERS, SketchEngine, TOOLS, type EngineState, type ToolId } from './engine.ts';
 
@@ -68,6 +68,10 @@ function Editor({ sketch, packId, fileName }: { sketch: Sketch; packId: string; 
   // The editor owns the document from mount to unmount; later copies of the record are ignored.
   const initial = useRef(sketch);
   const noteDefault = t('sketch.noteDefault');
+  const locale = useLocale();
+  // Interchangeable pieces of this garment type, by category; detail views have none.
+  const components = sketch.view === 'detail' ? [] : packComponents(packId);
+  const categories = [...new Set(components.map((component) => component.category))];
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -171,6 +175,9 @@ function Editor({ sketch, packId, fileName }: { sketch: Sketch; packId: string; 
           </Button>
           <Button variant="secondary" className={small} onClick={() => engine?.fit()}>
             {t('sketch.fit')}
+          </Button>
+          <Button variant="secondary" className={small} aria-pressed={state?.grid ?? false} onClick={() => engine?.toggleGrid()}>
+            {t('sketch.grid')}
           </Button>
           <span className="mx-1 h-5 w-px bg-stone-300" />
           <Button variant="secondary" className={small} onClick={() => void exportFile('svg')}>
@@ -292,6 +299,34 @@ function Editor({ sketch, packId, fileName }: { sketch: Sketch; packId: string; 
               </div>
             )}
           </section>
+
+          {categories.length > 0 && (
+            <section>
+              <h3 className="mb-2 text-xs uppercase tracking-wider text-stone-500">{t('sketch.parts')}</h3>
+              {categories.map((category) => (
+                <div key={category} className="mb-2">
+                  <div className="mb-1 text-xs text-stone-600">
+                    {isMessageKey(`sketch.part.${category}`) ? t(`sketch.part.${category}` as MessageKey) : category}
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {components
+                      .filter((component) => component.category === category)
+                      .map((component) => (
+                        <Button
+                          key={component.id}
+                          variant="secondary"
+                          className={small}
+                          onClick={() => engine?.applyComponent({ removes: component.removes, svg: component.views[sketch.view] ?? null, below: component.below })}
+                        >
+                          {component.labels[locale]}
+                        </Button>
+                      ))}
+                  </div>
+                </div>
+              ))}
+              <p className="mt-1 text-xs text-stone-500">{t('sketch.partsHelp')}</p>
+            </section>
+          )}
 
           <section>
             <h3 className="mb-2 text-xs uppercase tracking-wider text-stone-500">{t('sketch.layers')}</h3>

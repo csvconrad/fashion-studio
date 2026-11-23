@@ -1,0 +1,15 @@
+{
+  "id": "pocket-none",
+  "category": "pocket",
+  "order": 1,
+  "labels": {
+    "fr": "Sans poche",
+    "en": "No pocket"
+  },
+  "removes": [
+    "zone-pocket",
+    "part-pocket-stitch"
+  ],
+  "below": false,
+  "views": {}
+}

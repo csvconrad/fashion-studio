@@ -1,0 +1,17 @@
+{
+  "id": "neck-crew",
+  "category": "neck",
+  "order": 0,
+  "labels": {
+    "fr": "Col rond",
+    "en": "Crew neck"
+  },
+  "removes": [
+    "zone-body",
+    "zone-neckband"
+  ],
+  "below": false,
+  "views": {
+    "front": "<path id=\"zone-body\" d=\"M 350 150 L 270 185 C 285 215 290 250 290 290 L 285 640 L 515 640 L 510 290 C 510 250 515 215 530 185 L 450 150 C 440 200 360 200 350 150 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"zone-neckband\" d=\"M 350 150 C 360 200 440 200 450 150 L 438 147 C 430 186 370 186 362 147 Z M 350 150 C 380 162 420 162 450 150 L 438 147 C 415 157 385 157 362 147 Z\" fill=\"#f5f5f4\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/>"
+  }
+}

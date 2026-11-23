@@ -33,6 +33,10 @@ export type EngineState = {
   canRedo: boolean;
   zoom: number;
   visible: Record<LayerId, boolean>;
+  /** Whether the grid is shown; points then snap to it. */
+  grid: boolean;
+  /** Names of the zones and template pieces in the drawing. */
+  parts: string[];
 };
 
 export type SketchExport = { doc: string; svg: string; zones: { id: string; label: string }[] };
@@ -44,10 +48,14 @@ const PAPER = '#ffffff';
 const ACCENT = '#2563eb';
 const HISTORY_LIMIT = 80;
 const AXIS_X = ARTBOARD.width / 2;
+const GRID_STEP = 10;
+/** Distance of the rotation handle above the selection, in screen pixels. */
+const ROTATE_HANDLE_OFFSET = 26;
 
 type Drag =
   | { kind: 'move'; moved: boolean }
   | { kind: 'scale'; pivot: paper.Point; last: paper.Point; moved: boolean }
+  | { kind: 'rotate'; center: paper.Point; start: number; applied: number; moved: boolean }
   | { kind: 'marquee'; from: paper.Point }
   | { kind: 'segment' | 'handle-in' | 'handle-out'; segment: paper.Segment; moved: boolean }
   | { kind: 'shape'; from: paper.Point; item: paper.Path | null }
@@ -65,6 +73,7 @@ export class SketchEngine {
   private readonly canvas: HTMLCanvasElement;
   private readonly layers: Record<LayerId, paper.Layer>;
   private readonly ui: paper.Layer;
+  private readonly gridLayer: paper.Layer;
   private readonly cleanup: (() => void)[] = [];
 
   private tool: ToolId = 'select';
@@ -109,6 +118,14 @@ export class SketchEngine {
       dashArray: [4, 6],
       parent: backdrop,
     });
+    // Grid lines every 10 units, heavier every 50; hidden until switched on.
+    this.gridLayer = new Layer({ name: 'grid', locked: true, visible: false });
+    for (let x = 0; x <= ARTBOARD.width; x += GRID_STEP) {
+      new Path.Line({ from: new Point(x, 0), to: new Point(x, ARTBOARD.height), strokeColor: x % 50 === 0 ? '#d6d3d1' : '#f0efed', strokeWidth: 0.5, parent: this.gridLayer });
+    }
+    for (let y = 0; y <= ARTBOARD.height; y += GRID_STEP) {
+      new Path.Line({ from: new Point(0, y), to: new Point(ARTBOARD.width, y), strokeColor: y % 50 === 0 ? '#d6d3d1' : '#f0efed', strokeWidth: 0.5, parent: this.gridLayer });
+    }
     this.layers = {
       garment: new Layer({ name: 'garment' }),
       sketch: new Layer({ name: 'sketch' }),
@@ -239,6 +256,9 @@ export class SketchEngine {
     const { Path, Rectangle, Size } = this.scope;
     const px = 1 / this.scope.view.zoom;
     new Path.Rectangle({ rectangle: bounds, strokeColor: ACCENT, strokeWidth: px, parent: this.ui });
+    const handle = this.rotateHandle(bounds);
+    new Path.Line({ from: bounds.topCenter, to: handle, strokeColor: ACCENT, strokeWidth: px, parent: this.ui });
+    new Path.Circle({ center: handle, radius: 4.5 * px, fillColor: PAPER, strokeColor: ACCENT, strokeWidth: px, parent: this.ui });
     for (const corner of this.corners(bounds)) {
       new Path.Rectangle({
         rectangle: new Rectangle(corner.subtract(4 * px), new Size(8 * px, 8 * px)),
@@ -255,6 +275,10 @@ export class SketchEngine {
       (all, item) => (all ? all.unite(item.bounds) : item.bounds.clone()),
       null,
     );
+  }
+
+  private rotateHandle(bounds: paper.Rectangle): paper.Point {
+    return bounds.topCenter.subtract(new this.scope.Point(0, ROTATE_HANDLE_OFFSET / this.scope.view.zoom));
   }
 
   private corners(bounds: paper.Rectangle): paper.Point[] {
@@ -299,6 +323,8 @@ export class SketchEngine {
       canRedo: this.cursor < this.history.length - 1,
       zoom: this.scope.view.zoom,
       visible: Object.fromEntries(LAYERS.map((id) => [id, this.layers[id].visible])) as Record<LayerId, boolean>,
+      grid: this.gridLayer.visible,
+      parts: this.partNames(),
     });
   }
 
@@ -390,6 +416,35 @@ export class SketchEngine {
     this.commit();
   }
 
+  /**
+   * Swaps a piece of the garment: removes the items named in `removes`, then adds the
+   * given SVG elements where the first removed item was (or under everything with `below`).
+   */
+  applyComponent(component: { removes: string[]; svg: string | null; below: boolean }): void {
+    this.scope.activate();
+    const layer = this.layers.garment;
+    const removed = component.removes.flatMap((name) => layer.getItems({ name }));
+    const index = removed.length > 0 ? Math.min(...removed.map((item) => this.topLevel(item).index)) : layer.children.length;
+    for (const item of removed) item.remove();
+
+    let added: paper.Item[] = [];
+    if (component.svg) {
+      const wrapper = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ARTBOARD.width} ${ARTBOARD.height}">${component.svg}</svg>`;
+      const imported = layer.importSVG(wrapper, { expandShapes: true, insert: false });
+      added = imported.removeChildren().filter((piece) => !piece.clipMask);
+      layer.insertChildren(component.below ? 0 : Math.min(index, layer.children.length), added);
+    }
+    this.tool = 'select';
+    this.canvas.style.cursor = 'default';
+    this.select(added);
+    this.commit();
+  }
+
+  /** Names of the template pieces and zones present in the drawing, to show which components are in place. */
+  private partNames(): string[] {
+    return this.layers.garment.getItems({ name: /^(zone|part)-/ }).map((item) => item.name);
+  }
+
   arrange(where: 'front' | 'back'): void {
     this.scope.activate();
     for (const item of this.selection) {
@@ -463,6 +518,12 @@ export class SketchEngine {
     this.commit();
   }
 
+  /** Shows or hides the grid. While it is shown, drawn points snap to it. */
+  toggleGrid(): void {
+    this.gridLayer.visible = !this.gridLayer.visible;
+    this.emit();
+  }
+
   zoomBy(factor: number, around?: paper.Point): void {
     const view = this.scope.view;
     const zoom = Math.min(16, Math.max(0.1, view.zoom * factor));
@@ -529,8 +590,12 @@ export class SketchEngine {
         if (d < distance) [best, distance] = [segment.point.clone(), d];
       }
     }
-    if (best === point && Math.abs(point.x - AXIS_X) < distance) best = new this.scope.Point(AXIS_X, point.y);
-    return best;
+    if (best !== point) return best;
+    if (this.gridLayer.visible) {
+      return new this.scope.Point(Math.round(point.x / GRID_STEP) * GRID_STEP, Math.round(point.y / GRID_STEP) * GRID_STEP);
+    }
+    if (Math.abs(point.x - AXIS_X) < distance) return new this.scope.Point(AXIS_X, point.y);
+    return point;
   }
 
   /** With Shift held, keeps the segment from `origin` on a multiple of 45°. */
@@ -583,6 +648,10 @@ export class SketchEngine {
 
       if (this.tool === 'select') {
         const bounds = this.selectionBounds();
+        if (bounds && this.rotateHandle(bounds).getDistance(point) < this.tolerance() * 1.5) {
+          this.drag = { kind: 'rotate', center: bounds.center, start: point.subtract(bounds.center).angle, applied: 0, moved: false };
+          return;
+        }
         const corner = bounds && this.corners(bounds).findIndex((c) => c.getDistance(point) < this.tolerance() * 1.5);
         if (bounds && corner !== null && corner >= 0) {
           this.drag = { kind: 'scale', pivot: this.corners(bounds)[(corner + 2) % 4], last: point, moved: false };
@@ -654,7 +723,7 @@ export class SketchEngine {
       }
 
       if (this.tool === 'line' || this.tool === 'rect' || this.tool === 'ellipse') {
-        this.drag = { kind: 'shape', from: this.tool === 'line' ? this.snap(point) : point, item: null };
+        this.drag = { kind: 'shape', from: this.tool === 'line' || this.gridLayer.visible ? this.snap(point) : point, item: null };
         return;
       }
 
@@ -708,6 +777,16 @@ export class SketchEngine {
           this.showSelection();
           break;
         }
+        case 'rotate': {
+          let angle = point.subtract(drag.center).angle - drag.start;
+          // Shift turns in steps of 15°.
+          if (native.shiftKey) angle = Math.round(angle / 15) * 15;
+          for (const item of this.selection) item.rotate(angle - drag.applied, drag.center);
+          drag.applied = angle;
+          drag.moved = true;
+          this.showSelection();
+          break;
+        }
         case 'marquee':
           this.ui.removeChildren();
           new Path.Rectangle({
@@ -744,7 +823,7 @@ export class SketchEngine {
           if (this.tool === 'line') {
             drag.item = new Path.Line({ from: drag.from, to: this.constrain(this.snap(point), drag.from, native.shiftKey), ...style });
           } else {
-            const size = point.subtract(drag.from);
+            const size = (this.gridLayer.visible ? this.snap(point) : point).subtract(drag.from);
             if (native.shiftKey) {
               const side = Math.max(Math.abs(size.x), Math.abs(size.y));
               size.x = Math.sign(size.x) * side;
@@ -772,6 +851,7 @@ export class SketchEngine {
       switch (drag.kind) {
         case 'move':
         case 'scale':
+        case 'rotate':
           if (drag.moved) this.commit();
           break;
         case 'marquee': {

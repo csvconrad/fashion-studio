@@ -312,6 +312,48 @@ try {
   await page.waitForTimeout(400);
   step('duplicate, flip, delete, resize, layer visibility, zoom and detail views work');
 
+  // Rotation, grid and interchangeable pieces.
+  const yokePoints = async () => {
+    const shape = JSON.parse((await frontSketch()).doc).garment.children.map(([, item]) => item).find((item) => item.name === 'zone-nouvelle-zone');
+    return shape.segments.map((segment) => (Array.isArray(segment[0]) ? segment[0] : segment).map(Math.round));
+  };
+  const straight = await yokePoints();
+  await page.mouse.click(...at(420, 345));
+  const [handleX, handleY] = at(420, 300);
+  await page.mouse.move(handleX, handleY - 26);
+  await page.mouse.down();
+  await page.mouse.move(handleX + 40, handleY - 26, { steps: 5 });
+  await page.mouse.move(handleX + 80, handleY, { steps: 5 });
+  await page.mouse.up();
+  await saved();
+  const turned = await yokePoints();
+  assert.ok(new Set(turned.map((point) => point[1])).size > 2, `the yoke should be tilted: ${JSON.stringify(turned)}`);
+  await page.getByRole('button', { name: 'Annuler' }).click();
+  await saved();
+  assert.deepEqual(await yokePoints(), straight);
+
+  await page.getByRole('button', { name: 'Grille' }).click();
+  await toolButton('Rectangle').click();
+  await dragOn([603, 703], [657, 748]);
+  await saved();
+  const snapped = await lastShape();
+  assert.ok(snapped.points.every((point) => point[0] % 10 === 0 && point[1] % 10 === 0), `corners should sit on the grid: ${JSON.stringify(snapped.points)}`);
+  await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
+  await page.getByRole('button', { name: 'Grille' }).click();
+
+  const zoneIds = async () => (await frontSketch()).zones.map((zone) => zone.id);
+  await page.getByRole('button', { name: 'Sans poche' }).click();
+  await saved();
+  assert.ok(!(await zoneIds()).includes('zone-pocket'));
+  assert.ok(!(await frontSketch()).svg.includes('part-pocket-stitch'));
+  await page.getByRole('button', { name: 'Poche kangourou' }).click();
+  await saved();
+  assert.ok((await zoneIds()).includes('zone-pocket'));
+  const order = JSON.parse((await frontSketch()).doc).garment.children.map(([, item]) => item.name ?? '');
+  assert.ok(order.indexOf('zone-pocket') > order.indexOf('zone-body'), 'the pocket must be drawn over the body');
+  await page.mouse.click(...at(20, 20));
+  step('shapes rotate, the grid snaps new shapes, and garment pieces can be swapped');
+
   // Annotation and freehand.
   await toolButton('Annotation').click();
   await dragOn([400, 640], [620, 720]);

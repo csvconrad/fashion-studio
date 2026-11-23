@@ -1,0 +1,20 @@
+{
+  "id": "sleeves-short",
+  "category": "sleeves",
+  "order": 0,
+  "labels": {
+    "fr": "Manches courtes",
+    "en": "Short sleeves"
+  },
+  "removes": [
+    "zone-sleeve-right",
+    "zone-sleeve-left",
+    "part-sleeve-hem-right",
+    "part-sleeve-hem-left"
+  ],
+  "below": true,
+  "views": {
+    "front": "<path id=\"zone-sleeve-right\" d=\"M 270 185 L 170 290 L 225 335 L 290 290 C 290 250 285 215 270 185 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"zone-sleeve-left\" d=\"M 530 185 L 630 290 L 575 335 L 510 290 C 510 250 515 215 530 185 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"part-sleeve-hem-right\" d=\"M 179 282 L 233 326\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/><path id=\"part-sleeve-hem-left\" d=\"M 621 282 L 567 326\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/>",
+    "back": "<path id=\"zone-sleeve-left\" d=\"M 270 185 L 170 290 L 225 335 L 290 290 C 290 250 285 215 270 185 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"zone-sleeve-right\" d=\"M 530 185 L 630 290 L 575 335 L 510 290 C 510 250 515 215 530 185 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"part-sleeve-hem-left\" d=\"M 179 282 L 233 326\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/><path id=\"part-sleeve-hem-right\" d=\"M 621 282 L 567 326\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/>"
+  }
+}

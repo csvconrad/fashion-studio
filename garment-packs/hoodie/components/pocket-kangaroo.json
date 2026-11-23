@@ -1,0 +1,17 @@
+{
+  "id": "pocket-kangaroo",
+  "category": "pocket",
+  "order": 0,
+  "labels": {
+    "fr": "Poche kangourou",
+    "en": "Kangaroo pocket"
+  },
+  "removes": [
+    "zone-pocket",
+    "part-pocket-stitch"
+  ],
+  "below": false,
+  "views": {
+    "front": "<path id=\"zone-pocket\" d=\"M 330 470 L 470 470 L 500 560 L 500 600 L 300 600 L 300 560 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"part-pocket-stitch\" d=\"M 338 478 L 462 478\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/>"
+  }
+}

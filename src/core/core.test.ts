@@ -4,7 +4,7 @@ import { gradedValue, ungradedSizes, uniformGrades, uniformStep } from './gradin
 import { applyColorway, constructionDrawing, resolveFills, technicalDrawing, withMarkers, zoneIdFromLabel } from './colorway.ts';
 import { checkTechpack, type TechpackData } from './techpack.ts';
 import { memoryStore } from './data/store.ts';
-import { garmentPacks, garmentLabel, loadFlat, packBom, packMeasurements, zoneLabel } from './garments/index.ts';
+import { garmentPacks, garmentLabel, loadFlat, packBom, packComponents, packMeasurements, zoneLabel } from './garments/index.ts';
 import { en } from './i18n/en.ts';
 import { fr } from './i18n/fr.ts';
 import { glossary } from './i18n/glossary.ts';
@@ -457,5 +457,33 @@ describe('pattern helpers', () => {
     expect(page).toContain('<title>FW27 &lt;Sweat&gt;</title>');
     expect(page).not.toContain('<script>');
     expect(page).toContain('<img src="data:image/svg+xml');
+  });
+});
+
+describe('interchangeable pieces', () => {
+  test('each component removes pieces its own category adds, and every zone it adds has a label', async () => {
+    for (const pack of garmentPacks) {
+      const components = packComponents(pack.id);
+      for (const component of components) {
+        const siblings = components.filter((other) => other.category === component.category);
+        for (const [view, svg] of Object.entries(component.views)) {
+          const ids = [...svg.matchAll(/id="((?:zone|part)-[a-z0-9-]+)"/g)].map((match) => match[1]);
+          expect(ids.length, `${pack.id}/${component.id}/${view}`).toBeGreaterThan(0);
+          for (const id of ids) {
+            // Whatever a component adds, every component of its category must be able to take away again.
+            for (const sibling of siblings) expect(sibling.removes, `${pack.id}/${sibling.id} must remove ${id}`).toContain(id);
+            if (id.startsWith('zone-')) expect(pack.zones[id], `${pack.id} ${id}`).toBeDefined();
+          }
+        }
+      }
+    }
+    expect(packComponents('tshirt').map((component) => component.id)).toEqual(['neck-crew', 'neck-v', 'pocket-none', 'pocket-chest', 'sleeves-short', 'sleeves-long']);
+    expect(packComponents('coat')).toEqual([]);
+  });
+
+  test('the default pieces of a template are the ones its first components restore', async () => {
+    const front = (await loadFlat('tshirt', 'front'))!;
+    for (const id of ['zone-body', 'zone-neckband', 'zone-sleeve-right', 'part-sleeve-hem-right', 'part-sleeve-hem-left']) expect(front).toContain(`id="${id}"`);
+    expect((await loadFlat('hoodie', 'front'))!).toContain('id="part-pocket-stitch"');
   });
 });

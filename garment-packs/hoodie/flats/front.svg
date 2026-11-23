@@ -9,7 +9,7 @@
   <path id="zone-hood-lining" d="M 356 168 C 352 125 372 96 400 92 C 428 96 448 125 444 168 C 430 198 370 198 356 168 Z" fill="#f5f5f4" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
   <path d="M 386 206 L 382 272" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
   <path d="M 414 206 L 418 272" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
-  <path d="M 338 478 L 462 478" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
+  <path id="part-pocket-stitch" d="M 338 478 L 462 478" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
   <path d="M 289 612 L 511 612" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
   <path d="M 289 625 L 511 625" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
   <path d="M 289 638 L 511 638" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
