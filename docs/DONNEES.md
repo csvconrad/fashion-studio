@@ -81,6 +81,10 @@ Un scénario ne stocke que des hypothèses. Le coût de revient, le coût rendu,
 
 Une zone de couleur est une forme fermée dont l'identifiant commence par `zone-`. Le même identifiant sur la face et sur le dos désigne la même pièce du vêtement : `zone-sleeve-right` est la manche droite de la personne qui porte le vêtement, donc à gauche sur la vue de face et à droite sur la vue de dos.
 
+### Pièces interchangeables
+
+Dans un gabarit, les éléments qu'une pièce peut remplacer portent un identifiant : `zone-…` pour une zone de couleur, `part-…` pour un détail (surpiqûre d'ourlet de manche). Une pièce (`components/<id>.json`) liste les noms qu'elle retire et les éléments qu'elle ajoute. Toutes les pièces d'une même catégorie doivent retirer tout ce que l'une d'elles ajoute, pour pouvoir se remplacer dans les deux sens ; un test le vérifie.
+
 ### Coloris
 
 Un coloris ne stocke que des références : l'identifiant de la couleur de la bibliothèque pour chaque zone. Le rendu est calculé par `applyColorway` (`src/core/colorway.ts`) à partir du `svg` du croquis. Une couleur supprimée de la bibliothèque laisse la zone sans couleur.
@@ -113,7 +117,8 @@ garment-packs/<type>/
   pack.json        identifiant, famille, tailles proposées, libellés FR/EN, libellés des zones
   flats/           front.svg et back.svg, planche de 800 × 900 centrée sur x = 400 ;
                    chaque zone colorable est un tracé dont l'id commence par zone-
-  components/      pièces interchangeables (cols, manches, poches, fermetures) — à venir
+  components/      pièces interchangeables, une par fichier JSON : catégorie, libellés, noms des éléments
+                   qu'elle remplace, éléments SVG à ajouter par vue
   pom.json         points de mesure types : code, libellés, méthode, valeur de base, tolérance,
                    écart par taille (valeurs indicatives)
   bom.json         nomenclature type : emplacements, familles de matière attendues,

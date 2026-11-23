@@ -87,6 +87,34 @@ export function withMarkers(svg: string, markers: { x: number; y: number; label:
   return svg.slice(0, end) + drawn + svg.slice(end);
 }
 
+/**
+ * Draws measurement lines on a sketch: each is a line between two positions (fractions
+ * of the artboard) with end ticks and its code in a box at the middle.
+ */
+export function withDimensions(svg: string, guides: { x1: number; y1: number; x2: number; y2: number; label: string }[]): string {
+  const box = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg);
+  const end = svg.lastIndexOf('</svg>');
+  if (!box || end < 0 || guides.length === 0) return svg;
+  const [width, height] = [Number(box[1]), Number(box[2])];
+  const colour = '#2563eb';
+  const drawn = guides
+    .map((guide) => {
+      const [x1, y1, x2, y2] = [guide.x1 * width, guide.y1 * height, guide.x2 * width, guide.y2 * height].map((value) => Math.round(value * 10) / 10);
+      const length = Math.hypot(x2 - x1, y2 - y1) || 1;
+      // Ticks are perpendicular to the line, 8 units each side.
+      const [nx, ny] = [(-(y2 - y1) / length) * 8, ((x2 - x1) / length) * 8].map((value) => Math.round(value * 10) / 10);
+      const [mx, my] = [(x1 + x2) / 2, (y1 + y2) / 2];
+      const label = guide.label.replace(/[<&>]/g, '');
+      return (
+        `<path d="M${x1} ${y1}L${x2} ${y2}M${x1 - nx} ${y1 - ny}L${x1 + nx} ${y1 + ny}M${x2 - nx} ${y2 - ny}L${x2 + nx} ${y2 + ny}" fill="none" stroke="${colour}" stroke-width="2"/>` +
+        `<rect x="${mx - 13}" y="${my - 13}" width="26" height="26" rx="4" fill="#ffffff" stroke="${colour}" stroke-width="2"/>` +
+        `<text x="${mx}" y="${my + 7}" text-anchor="middle" font-size="19" font-family="Roboto" fill="${colour}">${label}</text>`
+      );
+    })
+    .join('');
+  return svg.slice(0, end) + drawn + svg.slice(end);
+}
+
 /** Turns the stored zone choices of a colorway into colours, skipping zones whose colour is unset or was deleted. */
 export function resolveFills(
   colorway: Pick<Entity<'colorway'>, 'zones'>,

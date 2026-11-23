@@ -542,6 +542,11 @@ export const fr = {
   'sketch.part.sleeves': 'Manches',
   'sketch.part.pocket': 'Poche',
   'sketch.partsHelp': 'Remplace la pièce du croquis par une autre. Les retouches faites sur la pièce remplacée sont perdues ; Annuler la rétablit.',
+  'pom.diagram': 'Schéma des mesures',
+  'pom.diagramHelp': 'Choisissez un point, puis glissez sur le croquis de l’endroit où la mesure commence à celui où elle finit. Le schéma figure dans la fiche technique.',
+  'pom.diagramPoint': 'Point à placer',
+  'pom.diagramRemove': 'Retirer {code} du schéma',
+  'techpack.issue.noMeasurementGuides': 'Aucun point de mesure n’est repéré sur le croquis.',
 
   'glossary.title': 'Glossaire',
   'glossary.intro':

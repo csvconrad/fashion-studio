@@ -227,7 +227,7 @@ describe('tech pack', () => {
     });
     await call('PUT', `/api/data/bomItem/${uuid(6)}`, { styleId: STYLE, materialId: uuid(5), kind: 'fabric', placement: 'Corps et manches', consumption: 1.8, waste: 0.08, colorwayId: null, note: '', order: 0 });
     await call('PUT', `/api/data/bomItem/${uuid(7)}`, { styleId: STYLE, materialId: null, kind: 'label', placement: 'Étiquette de composition', consumption: 1, waste: 0, colorwayId: null, note: '', order: 1 });
-    await call('PUT', `/api/data/measurement/${uuid(8)}`, { styleId: STYLE, code: 'A', label: 'Largeur de poitrine', method: 'À plat', base: 5800, tolPlus: 100, tolMinus: 100, grades: { S: -300, L: 300 }, order: 0 });
+    await call('PUT', `/api/data/measurement/${uuid(8)}`, { styleId: STYLE, code: 'A', label: 'Largeur de poitrine', method: 'À plat', base: 5800, tolPlus: 100, tolMinus: 100, grades: { S: -300, L: 300 }, guide: { view: 'front', x1: 0.4, y1: 0.3, x2: 0.6, y2: 0.3 }, order: 0 });
   }
 
   const textOf = (node: unknown): string => JSON.stringify(node);
@@ -255,6 +255,11 @@ describe('tech pack', () => {
     expect(svgs.some((svg) => svg.includes('M10 10l20 20'))).toBe(false);
     expect(svgs.filter((svg) => svg.includes('#e11d48')).length).toBeGreaterThanOrEqual(3);
     expect(svgs.filter((svg) => svg.includes('<circle')).length).toBe(1);
+    // The measurement diagram: one drawing, of the front, carrying the line of point A.
+    const diagrams = svgs.filter((svg) => svg.includes('#2563eb'));
+    expect(diagrams).toHaveLength(1);
+    expect(diagrams[0]).toContain('M320 270L480 270');
+    expect(diagrams[0]).toContain('>A</text>');
   });
 
   test('preview returns a PDF; issuing numbers versions, stores the files and is refused while the style is incomplete', async () => {

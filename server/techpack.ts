@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import pdfmake from 'pdfmake';
 import type { CollectionName, Entity, Locale } from '../shared/schema.ts';
-import { applyColorway, constructionDrawing, resolveFills, technicalDrawing, withMarkers } from '../src/core/colorway.ts';
+import { applyColorway, constructionDrawing, resolveFills, technicalDrawing, withDimensions, withMarkers } from '../src/core/colorway.ts';
 import { gradedValue } from '../src/core/grading.ts';
 import { translate, type MessageKey } from '../src/core/i18n/translate.ts';
 import { sortByOrder, type TechpackData } from '../src/core/techpack.ts';
@@ -234,6 +234,24 @@ export function buildTechpack(data: TechpackData, options: TechpackOptions): Rec
   // 7. Measurement chart
   content.push(section(t('tp.measurements')));
   content.push({ text: t('tp.measurementsNote', { size: style.baseSize }), color: GREY, margin: [0, 0, 0, 8] });
+  // Where each point is measured, on the views that carry measurement lines.
+  const guided = views.filter((sketch) => data.measurements.some((point) => point.guide?.view === sketch.view));
+  if (guided.length > 0) {
+    content.push(
+      pair(
+        guided.map((sketch) =>
+          figure(
+            withDimensions(
+              technicalDrawing(sketch.svg),
+              data.measurements.flatMap((point) => (point.guide?.view === sketch.view ? [{ ...point.guide, label: point.code }] : [])),
+            ),
+            guided.length > 1 ? 240 : 330,
+            viewTitle(sketch),
+          ),
+        ),
+      ),
+    );
+  }
   content.push(
     data.measurements.length > 0
       ? table(

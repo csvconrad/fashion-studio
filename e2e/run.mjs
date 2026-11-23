@@ -502,6 +502,17 @@ try {
   await value('A', 'XL').fill('abc');
   await value('A', 'XL').blur();
   assert.equal(await value('A', 'XL').inputValue(), '66,0 cm');
+  // Locate the chest measurement on the sketch.
+  const diagram = page.getByTestId('pom-diagram');
+  await diagram.scrollIntoViewIfNeeded();
+  const dbox = await diagram.boundingBox();
+  await page.mouse.move(dbox.x + dbox.width * 0.36, dbox.y + dbox.height * 0.36);
+  await page.mouse.down();
+  await page.mouse.move(dbox.x + dbox.width * 0.5, dbox.y + dbox.height * 0.36, { steps: 4 });
+  await page.mouse.move(dbox.x + dbox.width * 0.64, dbox.y + dbox.height * 0.36, { steps: 4 });
+  await page.mouse.up();
+  await page.getByRole('button', { name: 'Retirer A du schéma' }).waitFor();
+  assert.match(decodeURIComponent(await diagram.locator('img').getAttribute('src')), />A<\/text>/);
   await page.getByRole('button', { name: 'Ajouter un point de mesure' }).click();
   await page.getByText('Gradation incomplète : il manque des tailles pour H.').waitFor();
   await shot('04g-measurements');
@@ -509,6 +520,7 @@ try {
   await page.getByTestId('pom-row').nth(7).waitFor();
   const chest = (await records(`measurement?styleId=${styleId}`)).find((point) => point.code === 'A');
   assert.deepEqual([chest.base, chest.grades, chest.tolPlus], [6000, { S: -250, L: 250, XL: 600 }, 100]);
+  assert.deepEqual([chest.guide.view, Math.round(chest.guide.x1 * 100), Math.round(chest.guide.x2 * 100), Math.round(chest.guide.y1 * 100)], ['front', 36, 64, 36]);
   step('measurement chart grades sizes from a step, accepts manual corrections and rejects invalid input');
 
   // ── Costing ──

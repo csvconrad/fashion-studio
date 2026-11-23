@@ -21,12 +21,8 @@ Les neuf phases prévues sont construites. Ce qui manque encore par rapport à l
 
 Prévu dans `docs/MODULES.md` et pas encore construit :
 
-- **Pièces interchangeables** (cols, manches, poches, fermetures). Les gabarits se modifient au tracé, mais on ne peut pas encore échanger une pièce contre une autre.
 - **Motifs personnalisés.** Trois motifs sont intégrés (rayures, pois, carreaux) ; on ne peut pas importer son propre motif en répétition.
-- **Accrochage.** Le tracé s'accroche aux points existants et à la ligne centrale ; pas de grille ni de repères.
-- **Rotation libre** des formes dans l'éditeur.
 - **Aperçu des liens** dans le tableau d'idées (seul le nom du site s'affiche).
-- **Points de mesure repérés sur le croquis** : le tableau de mesures existe, pas encore le schéma qui situe chaque point.
 - **Patron de robe** : aucun modèle FreeSewing ne correspond ; les huit autres types ont le leur.
 - **Impression du patron en pages assemblées** (A4 ou Lettre) : le patron sort sur une seule grande feuille, à enregistrer en PDF pour un imprimeur grand format.
 - **Fenêtre d'impression du patron** : non vérifiée par le parcours automatisé, qui ne peut pas piloter la boîte d'impression du navigateur. Le téléchargement SVG, lui, est vérifié.
@@ -35,6 +31,10 @@ Prévu dans `docs/MODULES.md` et pas encore construit :
 - **Essai de l'assistante avec le vrai service** : le code qui appelle l'API Claude n'a été vérifié qu'à la compilation et avec un faux modèle, faute de clé d'API sur la machine de développement. À essayer dès qu'une clé est configurée.
 - **Propositions structurées de l'assistante** (nomenclature, points de mesure, notes de construction à accepter d'un clic) : seule l'estimation des consommations l'est ; le reste passe par la conversation.
 - **Journal des changements entre versions** de la fiche technique : chaque version est un PDF figé, sans comparaison automatique avec la précédente.
+
+- **Pièces interchangeables pour sept types de vêtement** : seuls le t-shirt (encolure, manches, poche) et le sweat à capuche (poche) en ont. Le mécanisme est en place ; il reste à dessiner les pièces.
+- **Repères libres dans l'éditeur** : la grille aimantée existe, pas les repères qu'on tire depuis une règle.
+- **Schéma des mesures prérempli** : les lignes de mesure se placent à la main ; les mesures types n'apportent pas leur emplacement.
 
 ## Paquets de vêtements
 

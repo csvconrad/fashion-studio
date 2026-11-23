@@ -220,6 +220,11 @@ export const measurementSchema = z.object({
   tolPlus: length.min(0),
   tolMinus: length.min(0),
   grades: z.record(z.string().max(12), length),
+  /** Where the point is measured, drawn on a sketch: a line between two positions given as fractions of the artboard. */
+  guide: z
+    .object({ view: z.enum(['front', 'back']), x1: z.number().min(0).max(1), y1: z.number().min(0).max(1), x2: z.number().min(0).max(1), y2: z.number().min(0).max(1) })
+    .nullable()
+    .optional(),
   order: z.number().int(),
 });
 

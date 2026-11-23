@@ -542,6 +542,11 @@ export const en: Record<MessageKey, string> = {
   'sketch.part.sleeves': 'Sleeves',
   'sketch.part.pocket': 'Pocket',
   'sketch.partsHelp': 'Replaces a piece of the sketch with another. Edits made to the replaced piece are lost; Undo brings it back.',
+  'pom.diagram': 'Measurement diagram',
+  'pom.diagramHelp': 'Pick a point, then drag on the sketch from where the measurement starts to where it ends. The diagram appears in the tech pack.',
+  'pom.diagramPoint': 'Point to place',
+  'pom.diagramRemove': 'Remove {code} from the diagram',
+  'techpack.issue.noMeasurementGuides': 'No point of measure is located on the sketch.',
 
   'glossary.title': 'Glossary',
   'glossary.intro': 'The vocabulary of the trade. The French term is the one used in the French interface.',

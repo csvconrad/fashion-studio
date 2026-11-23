@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { computeCost, lineCost, lineQuantity, marginForMultiplier, multiplierForMargin, type CostInput } from './costing.ts';
 import { gradedValue, ungradedSizes, uniformGrades, uniformStep } from './grading.ts';
-import { applyColorway, constructionDrawing, resolveFills, technicalDrawing, withMarkers, zoneIdFromLabel } from './colorway.ts';
+import { applyColorway, constructionDrawing, resolveFills, technicalDrawing, withDimensions, withMarkers, zoneIdFromLabel } from './colorway.ts';
 import { checkTechpack, type TechpackData } from './techpack.ts';
 import { memoryStore } from './data/store.ts';
 import { garmentPacks, garmentLabel, loadFlat, packBom, packComponents, packMeasurements, zoneLabel } from './garments/index.ts';
@@ -391,6 +391,15 @@ describe('sketch variants for the tech pack', () => {
     expect(out).toContain('>1</text></svg>');
     expect(withMarkers(layered, [])).toBe(layered);
   });
+
+  test('measurement lines run between two positions with ticks and the code at the middle', () => {
+    const out = withDimensions(layered, [{ x1: 0.25, y1: 0.5, x2: 0.75, y2: 0.5, label: 'A' }]);
+    // A horizontal line from x=200 to x=600 at y=450, with vertical ticks.
+    expect(out).toContain('M200 450L600 450M200 442L200 458M600 442L600 458');
+    expect(out).toContain('<text x="400" y="457"');
+    expect(out).toContain('>A</text></svg>');
+    expect(withDimensions(layered, [])).toBe(layered);
+  });
 });
 
 describe('tech pack checks', () => {
@@ -411,7 +420,7 @@ describe('tech pack checks', () => {
       { ...stamp, id: id(9), styleId: id(3), materialId: id(8), kind: 'fabric', placement: 'Corps', consumption: 2, waste: 0.05, colorwayId: null, note: '', order: 0 },
       { ...stamp, id: id(0), styleId: id(3), materialId: id(8), kind: 'label', placement: 'Étiquette', consumption: 1, waste: 0, colorwayId: null, note: '', order: 1 },
     ],
-    measurements: [{ ...stamp, id: id(2), styleId: id(3), code: 'A', label: 'Poitrine', method: '', base: 5800, tolPlus: 100, tolMinus: 100, grades: { S: -300, L: 300 }, order: 0 }],
+    measurements: [{ ...stamp, id: id(2), styleId: id(3), code: 'A', label: 'Poitrine', method: '', base: 5800, tolPlus: 100, tolMinus: 100, grades: { S: -300, L: 300 }, guide: { view: 'front', x1: 0.3, y1: 0.3, x2: 0.7, y2: 0.3 }, order: 0 }],
   };
   const codes = (data: TechpackData) => checkTechpack(data).map((issue) => `${issue.blocking ? '!' : ''}${issue.code}`);
 
@@ -431,7 +440,7 @@ describe('tech pack checks', () => {
       colorways: [{ ...complete.colorways[0], zones: {} }],
       materials: [{ ...complete.materials[0], composition: ' ', weightGsm: 0 }],
       bom: [complete.bom[0], { ...complete.bom[0], id: id(0), materialId: null }],
-      measurements: [{ ...complete.measurements[0], tolPlus: 0, tolMinus: 0, grades: { S: -300 } }],
+      measurements: [{ ...complete.measurements[0], tolPlus: 0, tolMinus: 0, grades: { S: -300 }, guide: null }],
     });
     expect(issues.every((issue) => !issue.blocking)).toBe(true);
     expect(Object.fromEntries(issues.map((issue) => [issue.code, issue.detail]))).toEqual({
@@ -440,6 +449,7 @@ describe('tech pack checks', () => {
       fabricNoComposition: 'Molleton',
       fabricNoWeight: 'Molleton',
       noCareLabel: '',
+      noMeasurementGuides: '',
       noTolerance: 'A',
       gradingIncomplete: 'A',
     });

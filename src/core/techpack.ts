@@ -28,6 +28,7 @@ export const ISSUE_CODES = [
   'noColorway',
   'zoneUncoloured',
   'measurementEmpty',
+  'noMeasurementGuides',
   'noTolerance',
   'gradingIncomplete',
   'noConstructionNotes',
@@ -89,6 +90,7 @@ export function checkTechpack(data: TechpackData): Issue[] {
     const codes = (list: typeof data.measurements) => sortByOrder(list).map((point) => point.code).join(', ');
     const unset = data.measurements.filter((point) => point.base === 0);
     if (unset.length > 0) add('measurementEmpty', 'measurements', false, codes(unset));
+    if (!data.measurements.some((point) => point.guide)) add('noMeasurementGuides', 'measurements', false);
     const noTolerance = data.measurements.filter((point) => point.tolPlus === 0 && point.tolMinus === 0);
     const ungraded = data.measurements.filter((point) => ungradedSizes(point, data.style.sizeRange, data.style.baseSize).length > 0);
     if (noTolerance.length > 0) add('noTolerance', 'measurements', false, codes(noTolerance));

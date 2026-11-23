@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { deleteRecord, patchRecord, saveRecord, useRecords, type Entity } from '../../core/data/index.ts';
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { svgDataUri, technicalDrawing, withDimensions } from '../../core/colorway.ts';
+import { deleteRecord, patchRecord, saveRecord, useRecordFields, useRecords, type Entity } from '../../core/data/index.ts';
 import { packMeasurements } from '../../core/garments/index.ts';
 import { gradedValue, ungradedSizes, uniformGrades, uniformStep } from '../../core/grading.ts';
 import { useLocale, useT } from '../../core/i18n/index.ts';
@@ -14,6 +15,81 @@ function nextCode(taken: string[]): string {
     const code = String.fromCharCode(65 + (n % 26)) + (n >= 26 ? String(Math.floor(n / 26) + 1) : '');
     if (!taken.includes(code)) return code;
   }
+}
+
+type Guide = NonNullable<Measurement['guide']>;
+
+/** The sketch with the measurement lines; drag on it to place the line of the chosen point. */
+function GuideDiagram({ style, points, onPlace }: { style: Entity<'style'>; points: Measurement[]; onPlace: (point: Measurement, guide: Guide | null) => void }) {
+  const t = useT();
+  const sketches = useRecordFields('sketch', ['styleId', 'view', 'svg']);
+  const [view, setView] = useState<Guide['view']>('front');
+  const [activeId, setActiveId] = useState('');
+  const [draft, setDraft] = useState<Guide | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const sketch = sketches.data?.find((candidate) => candidate.styleId === style.id && candidate.view === view);
+  const active = points.find((point) => point.id === activeId) ?? points[0];
+  if (!sketch || !active) return null;
+
+  const lines = points.flatMap((point) => {
+    const guide = point.id === active.id && draft ? draft : point.guide;
+    return guide && guide.view === view ? [{ ...guide, label: point.code }] : [];
+  });
+
+  function start(event: ReactPointerEvent) {
+    event.preventDefault();
+    const rect = box.current!.getBoundingClientRect();
+    const at = (e: { clientX: number; clientY: number }) => ({
+      x: Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)),
+      y: Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height)),
+    });
+    const from = at(event);
+    let latest: Guide = { view, x1: from.x, y1: from.y, x2: from.x, y2: from.y };
+    const move = (e: PointerEvent) => {
+      const to = at(e);
+      latest = { ...latest, x2: to.x, y2: to.y };
+      setDraft(latest);
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      setDraft(null);
+      // A click without a drag places nothing.
+      if (Math.hypot(latest.x2 - latest.x1, latest.y2 - latest.y1) > 0.01) onPlace(active, latest);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  }
+
+  return (
+    <section className="rounded-xl border border-stone-200 bg-white p-4">
+      <h3 className="font-medium">{t('pom.diagram')}</h3>
+      <p className="mb-3 text-xs text-stone-500">{t('pom.diagramHelp')}</p>
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+        <select className={`${inputClass} !w-72`} aria-label={t('pom.diagramPoint')} value={active.id} onChange={(e) => setActiveId(e.target.value)}>
+          {points.map((point) => (
+            <option key={point.id} value={point.id}>
+              {point.code} — {point.label}
+              {point.guide ? ' ✓' : ''}
+            </option>
+          ))}
+        </select>
+        {(['front', 'back'] as const).map((id) => (
+          <Button key={id} variant="secondary" aria-pressed={view === id} onClick={() => setView(id)}>
+            {t(`sketch.view.${id}`)}
+          </Button>
+        ))}
+        {active.guide && (
+          <Button variant="secondary" onClick={() => onPlace(active, null)}>
+            {t('pom.diagramRemove', { code: active.code })}
+          </Button>
+        )}
+      </div>
+      <div ref={box} data-testid="pom-diagram" onPointerDown={start} className="mx-auto max-w-md cursor-crosshair touch-none overflow-hidden rounded-lg border border-stone-200">
+        <img src={svgDataUri(withDimensions(technicalDrawing(sketch.svg), lines))} alt={t('pom.diagram')} draggable={false} className="block w-full" />
+      </div>
+    </section>
+  );
 }
 
 export function MeasurementsStep({ style }: { style: Entity<'style'> }) {
@@ -229,6 +305,7 @@ export function MeasurementsStep({ style }: { style: Entity<'style'> }) {
           </div>
           {addButton}
           <p className="max-w-3xl text-xs text-stone-500">{t('pom.help')}</p>
+          <GuideDiagram style={style} points={points} onPlace={(point, guide) => void save(point, { guide })} />
         </>
       )}
     </div>
