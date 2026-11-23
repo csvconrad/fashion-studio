@@ -8,6 +8,7 @@ import { useLocale, useT } from '../../core/i18n/index.ts';
 import { Button, Field, Notice, QueryState, inputClass } from '../../ui/index.tsx';
 import { useBrand } from '../brand/context.ts';
 import { ColorLibrary } from '../library/ColorLibrary.tsx';
+import { useMotifImages } from './motifs.ts';
 import { LengthInput } from '../brand/inputs.tsx';
 
 type Colorway = Entity<'colorway'>;
@@ -56,6 +57,65 @@ function Swatches({
   );
 }
 
+/** Choose one of the brand's imported motifs, or import a new one. */
+function MotifPicker({ value, onChange, onError }: { value: string | null; onChange: (id: string) => void; onError: () => void }) {
+  const t = useT();
+  const brand = useBrand();
+  const motifs = useRecords('motif', { key: 'brandId', value: brand.id });
+
+  async function add(file: File | undefined) {
+    if (!file) return;
+    try {
+      const image = await prepareImage(file);
+      const saved = await saveRecord('motif', {
+        id: crypto.randomUUID(),
+        brandId: brand.id,
+        name: file.name.replace(/\.[^.]+$/, '').slice(0, 120) || t('pattern.motif'),
+        fileUrl: await uploadFile(image.blob),
+        width: image.width,
+        height: image.height,
+      });
+      onChange(saved.id);
+    } catch {
+      onError();
+    }
+  }
+
+  return (
+    <div>
+      <div role="radiogroup" aria-label={t('colorways.motifs')} className="flex flex-wrap gap-2">
+        {(motifs.data ?? []).map((motif) => (
+          <span key={motif.id} className="relative">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={value === motif.id}
+              aria-label={motif.name}
+              title={motif.name}
+              onClick={() => onChange(motif.id)}
+              style={{ backgroundImage: `url(${motif.fileUrl})` }}
+              className={`block h-12 w-12 rounded-md border border-stone-300 bg-cover bg-center ${value === motif.id ? 'ring-2 ring-stone-900 ring-offset-2' : ''}`}
+            />
+            <button
+              type="button"
+              aria-label={t('colorways.deleteMotif', { name: motif.name })}
+              onClick={() => deleteRecord('motif', motif.id).catch(onError)}
+              className="absolute -right-1.5 -top-1.5 h-4 w-4 rounded-full bg-stone-900 text-[9px] leading-none text-white"
+            >
+              ✕
+            </button>
+          </span>
+        ))}
+        <label className="flex h-12 cursor-pointer items-center rounded-md border border-dashed border-stone-300 px-3 text-xs text-stone-600 hover:border-stone-900">
+          {t('colorways.addMotif')}
+          <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void add(e.target.files?.[0])} />
+        </label>
+      </div>
+      <p className="mt-1 text-xs text-stone-500">{t('colorways.motifHelp')}</p>
+    </div>
+  );
+}
+
 /** A view of the style with the colorway applied and its placements, which can be dragged into position. */
 function Preview({
   sketch,
@@ -75,7 +135,8 @@ function Preview({
   title: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const src = svgDataUri(applyColorway(technicalDrawing(sketch.svg), resolveFills(colorway, colors)));
+  const motifs = useMotifImages();
+  const src = svgDataUri(applyColorway(technicalDrawing(sketch.svg), resolveFills(colorway, colors, motifs)));
 
   function drag(event: ReactPointerEvent, placement: Placement) {
     event.preventDefault();
@@ -324,9 +385,14 @@ function ColorwayEditor({
                               ))}
                             </select>
                           </label>
+                          {fill.pattern === 'motif' && (
+                            <MotifPicker value={fill.motifId ?? null} onChange={(motifId) => setFill(zone.id, { motifId })} onError={() => setFailed(true)} />
+                          )}
                           {fill.pattern !== 'none' && (
                             <>
-                              <Swatches colors={colors} value={colorOf(fill.secondColorId) ? fill.secondColorId : null} onChange={(secondColorId) => setFill(zone.id, { secondColorId })} label={t('colorways.secondColor', { zone: zone.name })} />
+                              {fill.pattern !== 'motif' && (
+                                <Swatches colors={colors} value={colorOf(fill.secondColorId) ? fill.secondColorId : null} onChange={(secondColorId) => setFill(zone.id, { secondColorId })} label={t('colorways.secondColor', { zone: zone.name })} />
+                              )}
                               <label className="block text-xs text-stone-600">
                                 {t('colorways.patternScale')}
                                 <input type="range" min={0.2} max={5} step={0.1} value={fill.scale} onChange={(e) => setFill(zone.id, { scale: Number(e.target.value) })} className="mt-1 w-full" />

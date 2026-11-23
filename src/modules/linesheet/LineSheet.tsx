@@ -9,6 +9,7 @@ import { sortByOrder } from '../../core/techpack.ts';
 import { formatMoney } from '../../core/units.ts';
 import { Button, Notice, QueryState } from '../../ui/index.tsx';
 import { useBrand } from '../brand/context.ts';
+import { useMotifImages } from '../colorways/motifs.ts';
 
 function Item({
   style,
@@ -29,6 +30,7 @@ function Item({
   const colorways = useRecords('colorway', byStyle);
   const bom = useRecords('bomItem', byStyle);
   const scenarios = useRecords('costScenario', byStyle);
+  const motifs = useMotifImages();
 
   const front = sketches.data?.find((sketch) => sketch.view === 'front');
   const list = sortByOrder(colorways.data ?? []);
@@ -49,7 +51,7 @@ function Item({
     <article data-testid="linesheet-item" className="break-inside-avoid rounded-xl border border-stone-200 bg-white p-4">
       {front ? (
         <img
-          src={svgDataUri(applyColorway(technicalDrawing(front.svg), list[0] ? resolveFills(list[0], colors) : {}))}
+          src={svgDataUri(applyColorway(technicalDrawing(front.svg), list[0] ? resolveFills(list[0], colors, motifs) : {}))}
           alt={style.name}
           className="mx-auto h-64 w-auto"
         />

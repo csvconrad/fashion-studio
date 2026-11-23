@@ -547,6 +547,11 @@ export const en: Record<MessageKey, string> = {
   'pom.diagramPoint': 'Point to place',
   'pom.diagramRemove': 'Remove {code} from the diagram',
   'techpack.issue.noMeasurementGuides': 'No point of measure is located on the sketch.',
+  'pattern.motif': 'Imported motif',
+  'colorways.motifs': 'Imported motifs',
+  'colorways.addMotif': 'Import a motif',
+  'colorways.deleteMotif': 'Delete the motif {name}',
+  'colorways.motifHelp': 'A PNG or JPEG image designed to repeat edge to edge. The zone colour shows under transparent areas.',
 
   'glossary.title': 'Glossary',
   'glossary.intro': 'The vocabulary of the trade. The French term is the one used in the French interface.',

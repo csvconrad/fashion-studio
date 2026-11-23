@@ -131,7 +131,7 @@ export function createApp({ db, filesDir, password, secret, now = () => new Date
 
 
   async function techpackPdf(styleId: string, locale: Locale, version: number | null, note: string) {
-    const data = collectTechpack(db, styleId);
+    const data = collectTechpack(db, styleId, filesDir);
     if (!data) return null;
     const document = buildTechpack(data, { locale, version, note, date: now(), pack: packInfo(data.style.garmentType, packsDir), filesDir });
     return { data, pdf: await renderPdf(document, filesDir) };

@@ -189,6 +189,25 @@ describe('colorway', () => {
     expect(out.match(/<defs>/g)).toHaveLength(1);
   });
 
+  test('an imported motif repeats its image over the zone colour, keeping its proportions', () => {
+    const image = { id: 'm', href: 'data:image/png;base64,AAAA', width: 200, height: 100 };
+    const out = applyColorway(svg, { 'zone-body': { color: '#112233', pattern: 'motif', second: '#ffffff', scale: 0.5, image } });
+    expect(out).toContain('xmlns:xlink="http://www.w3.org/1999/xlink"');
+    expect(out).toContain('<pattern id="cw-zone-body" width="60" height="30" patternUnits="userSpaceOnUse"><rect width="60" height="30" fill="#112233"/>');
+    expect(out).toContain('<image href="data:image/png;base64,AAAA" xlink:href="data:image/png;base64,AAAA" width="60" height="30"');
+    expect(out).toContain('fill="url(#cw-zone-body)"');
+  });
+
+  test('a motif zone without its motif falls back to the plain colour', () => {
+    const A = '11111111-1111-4111-8111-111111111111';
+    const M = '22222222-2222-4222-8222-222222222222';
+    const zones = { 'zone-a': { colorId: A, pattern: 'motif' as const, secondColorId: null, motifId: M, scale: 1 } };
+    const colors = [{ id: A, hex: '#aa0000' }];
+    expect(resolveFills({ zones }, colors)['zone-a'].pattern).toBe('none');
+    const image = { id: M, href: 'data:,', width: 10, height: 10 };
+    expect(resolveFills({ zones }, colors, [image])['zone-a']).toMatchObject({ pattern: 'motif', image });
+  });
+
   test('ignores zones that the sketch does not have', () => {
     expect(applyColorway(svg, { 'zone-gone': plain('#000000') })).toBe(svg);
   });

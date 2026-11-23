@@ -1,5 +1,5 @@
 import type { Entity } from '../../shared/schema.ts';
-import { resolveFills } from './colorway.ts';
+import { resolveFills, type MotifImage } from './colorway.ts';
 import { ungradedSizes } from './grading.ts';
 
 /** Everything a tech pack is built from. Gathered by the interface for the checks and by the server for the PDF. */
@@ -10,6 +10,8 @@ export type TechpackData = {
   sketches: Entity<'sketch'>[];
   colorways: Entity<'colorway'>[];
   colors: Entity<'color'>[];
+  /** Imported motifs with their image embedded; the interface may leave it empty, the checks do not need it. */
+  motifs?: MotifImage[];
   bom: Entity<'bomItem'>[];
   materials: Entity<'material'>[];
   suppliers: Entity<'supplier'>[];

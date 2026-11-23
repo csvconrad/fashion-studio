@@ -2,15 +2,30 @@ import type { Entity } from '../../shared/schema.ts';
 
 export type ResolvedFill = {
   color: string;
-  pattern: 'none' | 'stripes' | 'dots' | 'checks';
+  pattern: 'none' | 'stripes' | 'dots' | 'checks' | 'motif';
   second: string;
   scale: number;
+  /** The image repeated when `pattern` is 'motif'. */
+  image?: MotifImage;
 };
+
+/** An imported motif ready to draw: `href` is a data URI, since an SVG shown as an image cannot load other files. */
+export type MotifImage = { id: string; href: string; width: number; height: number };
+
+const MOTIF_TILE = 120;
 
 const PATTERN_SIZE = 24;
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function patternDef(id: string, fill: ResolvedFill): string {
+  if (fill.pattern === 'motif' && fill.image) {
+    const w = Math.round(MOTIF_TILE * fill.scale * 100) / 100;
+    const h = Math.round(((w * fill.image.height) / fill.image.width) * 100) / 100;
+    return (
+      `<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse"><rect width="${w}" height="${h}" fill="${fill.color}"/>` +
+      `<image href="${fill.image.href}" xlink:href="${fill.image.href}" width="${w}" height="${h}" preserveAspectRatio="none"/></pattern>`
+    );
+  }
   const s = Math.round(PATTERN_SIZE * fill.scale * 100) / 100;
   const h = s / 2;
   const motif = {
@@ -18,6 +33,7 @@ function patternDef(id: string, fill: ResolvedFill): string {
     dots: `<circle cx="${h}" cy="${h}" r="${s / 4}" fill="${fill.second}"/>`,
     checks: `<rect width="${h}" height="${h}" fill="${fill.second}"/><rect x="${h}" y="${h}" width="${h}" height="${h}" fill="${fill.second}"/>`,
     none: '',
+    motif: '',
   }[fill.pattern];
   return `<pattern id="${id}" width="${s}" height="${s}" patternUnits="userSpaceOnUse"><rect width="${s}" height="${s}" fill="${fill.color}"/>${motif}</pattern>`;
 }
@@ -44,7 +60,11 @@ export function applyColorway(svg: string, fills: Record<string, ResolvedFill>):
     });
   }
   if (defs.length === 0) return result;
-  return result.replace(/<svg\b[^>]*>/, (open) => `${open}<defs>${defs.join('')}</defs>`);
+  return result.replace(/<svg\b[^>]*>/, (open) => {
+    // Motif images are referenced with xlink:href as well, which needs its namespace declared.
+    const root = open.includes('xmlns:xlink') ? open : open.replace(/>$/, ' xmlns:xlink="http://www.w3.org/1999/xlink">');
+    return `${root}<defs>${defs.join('')}</defs>`;
+  });
 }
 
 /**
@@ -119,6 +139,7 @@ export function withDimensions(svg: string, guides: { x1: number; y1: number; x2
 export function resolveFills(
   colorway: Pick<Entity<'colorway'>, 'zones'>,
   colors: Pick<Entity<'color'>, 'id' | 'hex'>[],
+  motifs: MotifImage[] = [],
 ): Record<string, ResolvedFill> {
   const hexOf = new Map(colors.map((color) => [color.id, color.hex]));
   const fills: Record<string, ResolvedFill> = {};
@@ -126,12 +147,10 @@ export function resolveFills(
     const color = zone.colorId ? hexOf.get(zone.colorId) : undefined;
     if (!color) continue;
     const second = zone.secondColorId ? hexOf.get(zone.secondColorId) : undefined;
-    fills[zoneId] = {
-      color,
-      second: second ?? '#ffffff',
-      pattern: second || zone.pattern === 'none' ? zone.pattern : 'none',
-      scale: zone.scale,
-    };
+    const image = zone.pattern === 'motif' ? motifs.find((motif) => motif.id === zone.motifId) : undefined;
+    // A pattern whose second colour or motif is missing falls back to the plain colour.
+    const usable = zone.pattern === 'none' || (zone.pattern === 'motif' ? Boolean(image) : Boolean(second));
+    fills[zoneId] = { color, second: second ?? '#ffffff', pattern: usable ? zone.pattern : 'none', scale: zone.scale, ...(image ? { image } : {}) };
   }
   return fills;
 }

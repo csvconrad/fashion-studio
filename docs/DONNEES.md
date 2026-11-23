@@ -17,6 +17,7 @@ Une information vit à un seul endroit. Les coûts, les prix, le tableau de grad
 ```
 Marque (brand)
  ├── Couleur (color)
+ ├── Motif importé (motif)
  ├── Fournisseur (supplier)
  ├── Matière (material) ──► Fournisseur
  ├── Mensurations (bodyMeasurement)
@@ -40,6 +41,7 @@ Marque (brand)
 | `collection` | marque, nom, saison, année, statut |
 | `style` | collection, code, nom, type de vêtement (paquet), taille de base, gamme de tailles, statut, description, notes de qualité |
 | `color` | marque, nom, valeur hexadécimale, référence libre (code Pantone, fournisseur) |
+| `motif` | marque, nom, fichier image (PNG ou JPEG), largeur et hauteur en pixels |
 | `boardItem` | propriétaire (`ownerId` : une collection ou un modèle), type (image, note, lien, couleur), contenu, légende, position, taille, ordre d'empilement |
 | `sketch` | modèle, vue, nom, `doc`, `svg`, `zones`, ordre |
 | `colorway` | modèle, nom, attribution par zone (couleur, motif, seconde couleur, échelle), placements, ordre |

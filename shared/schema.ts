@@ -62,7 +62,7 @@ export const styleSchema = z
 
 export const BOARD_ITEM_KINDS = ['image', 'note', 'link', 'color'] as const;
 export const SKETCH_VIEWS = ['front', 'back', 'detail'] as const;
-export const ZONE_PATTERNS = ['none', 'stripes', 'dots', 'checks'] as const;
+export const ZONE_PATTERNS = ['none', 'stripes', 'dots', 'checks', 'motif'] as const;
 export const PLACEMENT_TECHNIQUES = ['screenPrint', 'embroidery', 'heatTransfer', 'digitalPrint', 'patch'] as const;
 
 const hex = z.string().regex(/^#[0-9a-f]{6}$/);
@@ -95,6 +95,17 @@ export const boardItemSchema = z.object({
   z: z.number().int(),
 });
 
+/** An image of the brand that repeats as a pattern: a print drawn by the designer. */
+export const motifSchema = z.object({
+  ...record,
+  brandId: z.uuid(),
+  name,
+  fileUrl: z.string().regex(/^\/api\/files\/[\w-]+\.(png|jpg)$/),
+  /** Size of the image in pixels, for its proportions. */
+  width: z.number().int().min(1),
+  height: z.number().int().min(1),
+});
+
 const zoneId = z.string().regex(/^zone-[a-z0-9-]+$/).max(60);
 
 /**
@@ -116,6 +127,8 @@ const zoneFillSchema = z.object({
   colorId: z.uuid().nullable(),
   pattern: z.enum(ZONE_PATTERNS),
   secondColorId: z.uuid().nullable(),
+  /** The imported motif repeated over the zone, when `pattern` is 'motif'. */
+  motifId: z.uuid().nullable().optional(),
   scale: z.number().min(0.2).max(5),
 });
 
@@ -321,6 +334,7 @@ export const entities = {
   collection: { schema: collectionSchema, parents: [{ collection: 'brand', key: 'brandId' }] as ParentRef[] },
   style: { schema: styleSchema, parents: [{ collection: 'collection', key: 'collectionId' }] as ParentRef[] },
   color: { schema: colorSchema, parents: [{ collection: 'brand', key: 'brandId' }] as ParentRef[] },
+  motif: { schema: motifSchema, parents: [{ collection: 'brand', key: 'brandId' }] as ParentRef[] },
   boardItem: {
     schema: boardItemSchema,
     parents: [
@@ -361,7 +375,8 @@ export type CollectionName =
   | 'costScenario'
   | 'techpackVersion'
   | 'bodyMeasurement'
-  | 'sample';
+  | 'sample'
+  | 'motif';
 export type Entity<K extends CollectionName> = z.infer<(typeof entities)[K]['schema']>;
 export type EntityInput<K extends CollectionName> = Omit<Entity<K>, 'createdAt' | 'updatedAt'>;
 export type Filter = { key: string; value: string };

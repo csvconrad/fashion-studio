@@ -547,6 +547,11 @@ export const fr = {
   'pom.diagramPoint': 'Point à placer',
   'pom.diagramRemove': 'Retirer {code} du schéma',
   'techpack.issue.noMeasurementGuides': 'Aucun point de mesure n’est repéré sur le croquis.',
+  'pattern.motif': 'Motif importé',
+  'colorways.motifs': 'Motifs importés',
+  'colorways.addMotif': 'Importer un motif',
+  'colorways.deleteMotif': 'Supprimer le motif {name}',
+  'colorways.motifHelp': 'Une image PNG ou JPEG conçue pour se répéter bord à bord. La couleur de la zone apparaît sous les parties transparentes.',
 
   'glossary.title': 'Glossaire',
   'glossary.intro':

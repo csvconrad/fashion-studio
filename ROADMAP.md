@@ -21,7 +21,6 @@ Les neuf phases prévues sont construites. Ce qui manque encore par rapport à l
 
 Prévu dans `docs/MODULES.md` et pas encore construit :
 
-- **Motifs personnalisés.** Trois motifs sont intégrés (rayures, pois, carreaux) ; on ne peut pas importer son propre motif en répétition.
 - **Aperçu des liens** dans le tableau d'idées (seul le nom du site s'affiche).
 - **Patron de robe** : aucun modèle FreeSewing ne correspond ; les huit autres types ont le leur.
 - **Impression du patron en pages assemblées** (A4 ou Lettre) : le patron sort sur une seule grande feuille, à enregistrer en PDF pour un imprimeur grand format.

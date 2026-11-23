@@ -262,6 +262,24 @@ describe('tech pack', () => {
     expect(diagrams[0]).toContain('>A</text>');
   });
 
+  test('an imported motif is embedded in the tech pack PDF', async () => {
+    await seed();
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    const upload = await app.request('/api/files', { method: 'POST', headers: { 'content-type': 'image/png', cookie }, body: png });
+    const { url } = (await upload.json()) as { url: string };
+    const MOTIF = uuid(0).replace(/^0/, 'b');
+    expect((await call('PUT', `/api/data/motif/${MOTIF}`, { brandId: BRAND, name: 'Fleurs', fileUrl: url, width: 1, height: 1 })).status).toBe(200);
+    const withoutMotif = Buffer.from(await (await call('GET', `/api/techpack/${STYLE}/preview`)).arrayBuffer());
+    await call('PUT', `/api/data/colorway/${uuid(4)}`, {
+      styleId: STYLE, name: 'Cerise', order: 0, placements: [],
+      zones: { 'zone-body': { colorId: uuid(3), pattern: 'motif', secondColorId: null, motifId: MOTIF, scale: 1 } },
+    });
+    const withMotif = Buffer.from(await (await call('GET', `/api/techpack/${STYLE}/preview`)).arrayBuffer());
+    const images = (pdf: Buffer) => (pdf.toString('latin1').match(/\/Subtype\s*\/Image/g) ?? []).length;
+    expect(images(withoutMotif)).toBe(0);
+    expect(images(withMotif)).toBeGreaterThan(0);
+  }, 20_000);
+
   test('preview returns a PDF; issuing numbers versions, stores the files and is refused while the style is incomplete', async () => {
     await call('PUT', `/api/data/brand/${BRAND}`, brand);
     await call('PUT', `/api/data/collection/${COLLECTION}`, collection);

@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import pdfmake from 'pdfmake';
@@ -14,7 +14,7 @@ import type { PackInfo } from './packs.ts';
 type Node = Record<string, unknown> | string;
 
 /** Gathers what the tech pack of a style is built from. Null when the style does not exist. */
-export function collectTechpack(db: Db, styleId: string): TechpackData | null {
+export function collectTechpack(db: Db, styleId: string, filesDir?: string): TechpackData | null {
   const style = db.get('style', styleId) as Entity<'style'> | undefined;
   const collection = style && (db.get('collection', style.collectionId) as Entity<'collection'> | undefined);
   const brand = collection && (db.get('brand', collection.brandId) as Entity<'brand'> | undefined);
@@ -27,6 +27,16 @@ export function collectTechpack(db: Db, styleId: string): TechpackData | null {
     sketches: sortByOrder(of('sketch', 'styleId', styleId)),
     colorways: sortByOrder(of('colorway', 'styleId', styleId)),
     colors: of('color', 'brandId', brand.id),
+    // Motif images are embedded so that the PDF needs no other file; without a files folder they are left out.
+    motifs: filesDir
+      ? of('motif', 'brandId', brand.id).flatMap((motif) => {
+          const name = motif.fileUrl.split('/').pop() ?? '';
+          const path = join(filesDir, name);
+          if (!existsSync(path)) return [];
+          const type = name.endsWith('.png') ? 'image/png' : 'image/jpeg';
+          return [{ id: motif.id, href: `data:${type};base64,${readFileSync(path).toString('base64')}`, width: motif.width, height: motif.height }];
+        })
+      : [],
     bom: sortByOrder(of('bomItem', 'styleId', styleId)),
     materials: of('material', 'brandId', brand.id),
     suppliers: of('supplier', 'brandId', brand.id),
@@ -160,7 +170,7 @@ export function buildTechpack(data: TechpackData, options: TechpackOptions): Rec
   content.push(section(t('step.colorways')));
   if (data.colorways.length === 0) content.push(empty());
   data.colorways.forEach((colorway, index) => {
-    const fills = resolveFills(colorway, data.colors);
+    const fills = resolveFills(colorway, data.colors, data.motifs);
     content.push({ text: colorway.name, style: 'h3', ...(index > 0 ? { pageBreak: 'before' } : {}) });
     if (views.length > 0) content.push(pair(views.map((sketch) => figure(applyColorway(technicalDrawing(sketch.svg), fills), 190, viewTitle(sketch)))));
     content.push(
@@ -190,7 +200,7 @@ export function buildTechpack(data: TechpackData, options: TechpackOptions): Rec
   if (placed.length > 0) {
     content.push(section(t('colorways.placements')));
     for (const colorway of placed) {
-      const fills = resolveFills(colorway, data.colors);
+      const fills = resolveFills(colorway, data.colors, data.motifs);
       content.push({ text: colorway.name, style: 'h3' });
       const marked = views.filter((sketch) => colorway.placements.some((placement) => placement.view === sketch.view));
       content.push(

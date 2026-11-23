@@ -396,7 +396,17 @@ try {
   await page.getByLabel('Motif').selectOption('stripes');
   await page.getByRole('radiogroup', { name: 'Seconde couleur de la zone Corps' }).getByRole('radio', { name: 'Bleu roi' }).click();
   assert.match(await previewSvg(), /<pattern id="cw-zone-body"[\s\S]*#1d4ed8[\s\S]*id="zone-body"[^>]*fill="url\(#cw-zone-body\)"/);
-  step('a colorway colours a zone, plain or with a pattern, from the brand colours');
+  // An imported motif on the hood.
+  await page.getByRole('button', { name: /^Capuche/ }).click();
+  await page.getByRole('radiogroup', { name: 'Couleur de la zone Capuche' }).getByRole('radio', { name: 'Rouge cerise' }).click();
+  await page.getByLabel('Motif').selectOption('motif');
+  await page.locator('input[type=file][accept="image/png,image/jpeg,image/webp"]').first().setInputFiles({ name: 'fleurs.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await page.getByRole('radio', { name: 'fleurs' }).waitFor();
+  await page.waitForFunction(() => decodeURIComponent(document.querySelector('img[alt=Face]').src).includes('<pattern id="cw-zone-hood"'));
+  assert.match(await previewSvg(), /<pattern id="cw-zone-hood"[^>]*>.*?<image href="data:image\/png;base64,/s);
+  assert.ok(await page.getByRole('img', { name: 'Face' }).evaluate((img) => img.naturalWidth > 0), 'the preview with a motif should still render');
+  await page.getByRole('button', { name: /^Corps/ }).click();
+  step('a colorway colours a zone, plain, with a built-in pattern or with an imported motif');
 
   await page.getByRole('button', { name: 'Ajouter un placement' }).click();
   await page.getByLabel('Largeur réelle').fill('25');
