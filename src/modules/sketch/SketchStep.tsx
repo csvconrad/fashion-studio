@@ -179,6 +179,17 @@ function Editor({ sketch, packId, fileName }: { sketch: Sketch; packId: string; 
           <Button variant="secondary" className={small} aria-pressed={state?.grid ?? false} onClick={() => engine?.toggleGrid()}>
             {t('sketch.grid')}
           </Button>
+          <Button variant="secondary" className={small} onClick={() => engine?.addGuide('x')} title={t('sketch.guideHelp')}>
+            {t('sketch.guideVertical')}
+          </Button>
+          <Button variant="secondary" className={small} onClick={() => engine?.addGuide('y')} title={t('sketch.guideHelp')}>
+            {t('sketch.guideHorizontal')}
+          </Button>
+          {(state?.guides ?? 0) > 0 && (
+            <Button variant="secondary" className={small} onClick={() => engine?.clearGuides()}>
+              {t('sketch.guidesClear')}
+            </Button>
+          )}
           <span className="mx-1 h-5 w-px bg-stone-300" />
           <Button variant="secondary" className={small} onClick={() => void exportFile('svg')}>
             SVG

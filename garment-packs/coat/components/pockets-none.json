@@ -1,0 +1,14 @@
+{
+  "id": "pockets-none",
+  "category": "pocket",
+  "order": 2,
+  "labels": {
+    "fr": "Sans poches",
+    "en": "No pockets"
+  },
+  "removes": [
+    "zone-pockets"
+  ],
+  "below": false,
+  "views": {}
+}

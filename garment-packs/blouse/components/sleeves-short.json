@@ -1,0 +1,19 @@
+{
+  "id": "sleeves-short",
+  "category": "sleeves",
+  "order": 1,
+  "labels": {
+    "fr": "Manches courtes",
+    "en": "Short sleeves"
+  },
+  "removes": [
+    "zone-sleeve-right",
+    "zone-sleeve-left",
+    "zone-cuffs"
+  ],
+  "below": true,
+  "views": {
+    "front": "<path id=\"zone-sleeve-right\" d=\"M 270 190 L 185 300 L 240 340 L 290 295 C 290 255 285 220 270 190 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"zone-sleeve-left\" d=\"M 530 190 L 615 300 L 560 340 L 510 295 C 510 255 515 220 530 190 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/>",
+    "back": "<path id=\"zone-sleeve-left\" d=\"M 270 190 L 185 300 L 240 340 L 290 295 C 290 255 285 220 270 190 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"zone-sleeve-right\" d=\"M 530 190 L 615 300 L 560 340 L 510 295 C 510 255 515 220 530 190 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/>"
+  }
+}

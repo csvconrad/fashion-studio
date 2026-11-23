@@ -1,0 +1,20 @@
+{
+  "id": "length-shorts",
+  "category": "length",
+  "order": 2,
+  "labels": {
+    "fr": "Short",
+    "en": "Shorts"
+  },
+  "removes": [
+    "zone-leg-right",
+    "zone-leg-left",
+    "part-hem-right",
+    "part-hem-left"
+  ],
+  "below": false,
+  "views": {
+    "front": "<path id=\"zone-leg-right\" d=\"M 300 180 L 400 180 L 400 325 L 396 440 L 294 440 C 294 350 296 260 300 180 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"zone-leg-left\" d=\"M 500 180 L 400 180 L 400 325 L 404 440 L 506 440 C 506 350 504 260 500 180 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"part-hem-right\" d=\"M 293 428 L 399 428\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/><path id=\"part-hem-left\" d=\"M 507 428 L 401 428\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/>",
+    "back": "<path id=\"zone-leg-left\" d=\"M 300 180 L 400 180 L 400 325 L 396 440 L 294 440 C 294 350 296 260 300 180 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"zone-leg-right\" d=\"M 500 180 L 400 180 L 400 325 L 404 440 L 506 440 C 506 350 504 260 500 180 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"part-hem-left\" d=\"M 293 428 L 399 428\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/><path id=\"part-hem-right\" d=\"M 507 428 L 401 428\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/>"
+  }
+}

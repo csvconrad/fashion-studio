@@ -37,11 +37,14 @@ export type EngineState = {
   grid: boolean;
   /** Names of the zones and template pieces in the drawing. */
   parts: string[];
+  /** Number of guides on the artboard. */
+  guides: number;
 };
 
 export type SketchExport = { doc: string; svg: string; zones: { id: string; label: string }[] };
 
-type StoredDoc = Record<LayerId, { visible: boolean; children: unknown[] }>;
+type Guides = { x: number[]; y: number[] };
+type StoredDoc = Record<LayerId, { visible: boolean; children: unknown[] }> & { guides?: Guides };
 
 const INK = '#1c1917';
 const PAPER = '#ffffff';
@@ -61,6 +64,7 @@ type Drag =
   | { kind: 'shape'; from: paper.Point; item: paper.Path | null }
   | { kind: 'pen-handle' }
   | { kind: 'note'; from: paper.Point }
+  | { kind: 'guide'; axis: 'x' | 'y'; index: number }
   | { kind: 'pan'; lastX: number; lastY: number };
 
 /**
@@ -74,6 +78,9 @@ export class SketchEngine {
   private readonly layers: Record<LayerId, paper.Layer>;
   private readonly ui: paper.Layer;
   private readonly gridLayer: paper.Layer;
+  private readonly guideLayer: paper.Layer;
+  /** Positions of the guides: vertical ones by x, horizontal ones by y. Saved with the document, never exported. */
+  private guides: Guides = { x: [], y: [] };
   private readonly cleanup: (() => void)[] = [];
 
   private tool: ToolId = 'select';
@@ -131,6 +138,7 @@ export class SketchEngine {
       sketch: new Layer({ name: 'sketch' }),
       notes: new Layer({ name: 'notes' }),
     };
+    this.guideLayer = new Layer({ name: 'guides', locked: true });
     this.ui = new Layer({ name: 'ui', locked: true });
 
     this.bindTool();
@@ -190,7 +198,7 @@ export class SketchEngine {
       ]),
     );
     this.showSelection();
-    return JSON.stringify(stored);
+    return JSON.stringify({ ...stored, guides: this.guides });
   }
 
   private restore(doc: string): void {
@@ -200,6 +208,8 @@ export class SketchEngine {
       this.layers[id].visible = stored[id]?.visible ?? true;
       for (const child of stored[id]?.children ?? []) this.layers[id].importJSON(JSON.stringify(child));
     }
+    this.guides = { x: [...(stored.guides?.x ?? [])], y: [...(stored.guides?.y ?? [])] };
+    this.drawGuides();
     this.scope.project.deselectAll();
   }
 
@@ -325,6 +335,7 @@ export class SketchEngine {
       visible: Object.fromEntries(LAYERS.map((id) => [id, this.layers[id].visible])) as Record<LayerId, boolean>,
       grid: this.gridLayer.visible,
       parts: this.partNames(),
+      guides: this.guides.x.length + this.guides.y.length,
     });
   }
 
@@ -518,6 +529,44 @@ export class SketchEngine {
     this.commit();
   }
 
+  /** Adds a guide: a line across the artboard that drawn points snap to. It is moved with the selection tool. */
+  addGuide(axis: 'x' | 'y'): void {
+    this.scope.activate();
+    const start = axis === 'x' ? 260 : 300;
+    let position = start;
+    while (this.guides[axis].includes(position)) position += 20;
+    this.guides[axis].push(position);
+    this.drawGuides();
+    this.setTool('select');
+    this.commit();
+  }
+
+  clearGuides(): void {
+    this.scope.activate();
+    this.guides = { x: [], y: [] };
+    this.drawGuides();
+    this.commit();
+  }
+
+  private drawGuides(): void {
+    const { Path, Point } = this.scope;
+    this.guideLayer.removeChildren();
+    const style = { strokeColor: '#f97316', strokeWidth: 1, parent: this.guideLayer };
+    // Guides run past the artboard so that they can be grabbed in the margin.
+    for (const x of this.guides.x) new Path.Line({ from: new Point(x, -2000), to: new Point(x, ARTBOARD.height + 2000), ...style });
+    for (const y of this.guides.y) new Path.Line({ from: new Point(-2000, y), to: new Point(ARTBOARD.width + 2000, y), ...style });
+  }
+
+  /** The guide under a point, if any. */
+  private guideAt(point: paper.Point): { axis: 'x' | 'y'; index: number } | null {
+    const reach = this.tolerance();
+    for (const axis of ['x', 'y'] as const) {
+      const index = this.guides[axis].findIndex((position) => Math.abs(position - point[axis]) < reach);
+      if (index >= 0) return { axis, index };
+    }
+    return null;
+  }
+
   /** Shows or hides the grid. While it is shown, drawn points snap to it. */
   toggleGrid(): void {
     this.gridLayer.visible = !this.gridLayer.visible;
@@ -591,6 +640,10 @@ export class SketchEngine {
       }
     }
     if (best !== point) return best;
+    // Then guides: each axis snaps on its own, so a point can sit where two guides cross.
+    const nearX = this.guides.x.find((x) => Math.abs(x - point.x) < distance);
+    const nearY = this.guides.y.find((y) => Math.abs(y - point.y) < distance);
+    if (nearX !== undefined || nearY !== undefined) return new this.scope.Point(nearX ?? point.x, nearY ?? point.y);
     if (this.gridLayer.visible) {
       return new this.scope.Point(Math.round(point.x / GRID_STEP) * GRID_STEP, Math.round(point.y / GRID_STEP) * GRID_STEP);
     }
@@ -647,6 +700,11 @@ export class SketchEngine {
       const point = event.point;
 
       if (this.tool === 'select') {
+        const guide = this.guideAt(point);
+        if (guide && !this.hit(point)) {
+          this.drag = { kind: 'guide', ...guide };
+          return;
+        }
         const bounds = this.selectionBounds();
         if (bounds && this.rotateHandle(bounds).getDistance(point) < this.tolerance() * 1.5) {
           this.drag = { kind: 'rotate', center: bounds.center, start: point.subtract(bounds.center).angle, applied: 0, moved: false };
@@ -759,6 +817,12 @@ export class SketchEngine {
           drag.lastY = native.clientY;
           break;
         }
+        case 'guide': {
+          const raw = point[drag.axis];
+          this.guides[drag.axis][drag.index] = this.gridLayer.visible ? Math.round(raw / GRID_STEP) * GRID_STEP : Math.round(raw);
+          this.drawGuides();
+          break;
+        }
         case 'move':
           for (const item of this.selection) item.translate(event.delta);
           drag.moved = true;
@@ -849,6 +913,15 @@ export class SketchEngine {
       const point = event.point;
 
       switch (drag.kind) {
+        case 'guide': {
+          // A guide dropped outside the artboard is removed.
+          const position = this.guides[drag.axis][drag.index];
+          const limit = drag.axis === 'x' ? ARTBOARD.width : ARTBOARD.height;
+          if (position < 0 || position > limit) this.guides[drag.axis].splice(drag.index, 1);
+          this.drawGuides();
+          this.commit();
+          break;
+        }
         case 'move':
         case 'scale':
         case 'rotate':

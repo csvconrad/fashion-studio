@@ -1,0 +1,20 @@
+{
+  "id": "length-cropped",
+  "category": "length",
+  "order": 1,
+  "labels": {
+    "fr": "Raccourci",
+    "en": "Cropped"
+  },
+  "removes": [
+    "zone-leg-right",
+    "zone-leg-left",
+    "part-hem-right",
+    "part-hem-left"
+  ],
+  "below": false,
+  "views": {
+    "front": "<path id=\"zone-leg-right\" d=\"M 300 180 L 400 180 L 400 325 L 390 680 L 300 680 C 292 520 292 360 300 180 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"zone-leg-left\" d=\"M 500 180 L 400 180 L 400 325 L 410 680 L 500 680 C 508 520 508 360 500 180 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"part-hem-right\" d=\"M 296 668 L 394 668\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/><path id=\"part-hem-left\" d=\"M 504 668 L 406 668\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/>",
+    "back": "<path id=\"zone-leg-left\" d=\"M 300 180 L 400 180 L 400 325 L 390 680 L 300 680 C 292 520 292 360 300 180 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"zone-leg-right\" d=\"M 500 180 L 400 180 L 400 325 L 410 680 L 500 680 C 508 520 508 360 500 180 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"part-hem-left\" d=\"M 296 668 L 394 668\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/><path id=\"part-hem-right\" d=\"M 504 668 L 406 668\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/>"
+  }
+}

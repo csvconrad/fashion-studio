@@ -544,6 +544,7 @@ export const fr = {
   'sketch.parts': 'Pièces',
   'sketch.part.neck': 'Encolure',
   'sketch.part.sleeves': 'Manches',
+  'sketch.part.length': 'Longueur',
   'sketch.part.pocket': 'Poche',
   'sketch.partsHelp': 'Remplace la pièce du croquis par une autre. Les retouches faites sur la pièce remplacée sont perdues ; Annuler la rétablit.',
   'pom.diagram': 'Schéma des mesures',
@@ -572,6 +573,10 @@ export const fr = {
   'proposals.addAll': 'Tout ajouter',
   'proposals.none': 'L’assistante n’a rien à proposer de plus.',
   'proposals.warning': 'Propositions générées par une IA. Rien n’est ajouté tant que vous ne le demandez pas ; vérifiez les valeurs.',
+  'sketch.guideVertical': 'Repère vertical',
+  'sketch.guideHorizontal': 'Repère horizontal',
+  'sketch.guidesClear': 'Effacer les repères',
+  'sketch.guideHelp': 'Ajoute un repère auquel les points tracés s’accrochent. Déplacez-le avec l’outil Sélection ; glissez-le hors de la planche pour le retirer.',
 
   'glossary.title': 'Glossaire',
   'glossary.intro':

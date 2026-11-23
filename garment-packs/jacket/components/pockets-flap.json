@@ -1,0 +1,16 @@
+{
+  "id": "pockets-flap",
+  "category": "pocket",
+  "order": 0,
+  "labels": {
+    "fr": "Poches à rabat",
+    "en": "Flap pockets"
+  },
+  "removes": [
+    "zone-pockets"
+  ],
+  "below": false,
+  "views": {
+    "front": "<path id=\"zone-pockets\" d=\"M 304 470 L 376 470 L 376 492 L 304 492 Z M 496 470 L 424 470 L 424 492 L 496 492 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/>"
+  }
+}

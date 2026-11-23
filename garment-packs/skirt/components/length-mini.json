@@ -1,0 +1,18 @@
+{
+  "id": "length-mini",
+  "category": "length",
+  "order": 1,
+  "labels": {
+    "fr": "Mini",
+    "en": "Mini"
+  },
+  "removes": [
+    "zone-skirt",
+    "part-hem"
+  ],
+  "below": false,
+  "views": {
+    "front": "<path id=\"zone-skirt\" d=\"M 320 225 L 480 225 L 530 470 C 480 490 320 490 270 470 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"part-hem\" d=\"M 274 458 C 322 478 478 478 526 458\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/>",
+    "back": "<path id=\"zone-skirt\" d=\"M 320 225 L 480 225 L 530 470 C 480 490 320 490 270 470 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"part-hem\" d=\"M 274 458 C 322 478 478 478 526 458\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/>"
+  }
+}

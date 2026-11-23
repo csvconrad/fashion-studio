@@ -1,0 +1,20 @@
+{
+  "id": "length-full",
+  "category": "length",
+  "order": 0,
+  "labels": {
+    "fr": "Longueur cheville",
+    "en": "Full length"
+  },
+  "removes": [
+    "zone-leg-right",
+    "zone-leg-left",
+    "part-hem-right",
+    "part-hem-left"
+  ],
+  "below": false,
+  "views": {
+    "front": "<path id=\"zone-leg-right\" d=\"M 300 180 L 400 180 L 400 325 L 388 790 L 304 790 C 292 570 292 380 300 180 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"zone-leg-left\" d=\"M 500 180 L 400 180 L 400 325 L 412 790 L 496 790 C 508 570 508 380 500 180 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"part-hem-right\" d=\"M 296 778 L 392 778\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/><path id=\"part-hem-left\" d=\"M 504 778 L 408 778\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/>",
+    "back": "<path id=\"zone-leg-left\" d=\"M 300 180 L 400 180 L 400 325 L 388 790 L 304 790 C 292 570 292 380 300 180 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"zone-leg-right\" d=\"M 500 180 L 400 180 L 400 325 L 412 790 L 496 790 C 508 570 508 380 500 180 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"part-hem-left\" d=\"M 296 778 L 392 778\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/><path id=\"part-hem-right\" d=\"M 504 778 L 408 778\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/>"
+  }
+}

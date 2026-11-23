@@ -314,6 +314,13 @@ describe('garment pack starting points', () => {
       expect(bom[0].kind, pack.id).toBe('fabric');
       expect(bom.some((line) => line.kind === 'label'), pack.id).toBe(true);
     }
+    for (const pack of garmentPacks) {
+      for (const point of packMeasurements(pack.id)) {
+        const guide = point.guide!;
+        expect(guide, `${pack.id} ${point.code}`).toBeDefined();
+        for (const value of [guide.x1, guide.y1, guide.x2, guide.y2]) expect(value > 0 && value < 1, `${pack.id} ${point.code}`).toBe(true);
+      }
+    }
     expect(packMeasurements('gone')).toEqual([]);
     expect(packBom('gone')).toEqual([]);
   });
@@ -535,7 +542,8 @@ describe('interchangeable pieces', () => {
       }
     }
     expect(packComponents('tshirt').map((component) => component.id)).toEqual(['neck-crew', 'neck-v', 'pocket-none', 'pocket-chest', 'sleeves-short', 'sleeves-long']);
-    expect(packComponents('coat')).toEqual([]);
+    for (const pack of garmentPacks) expect(packComponents(pack.id).length, pack.id).toBeGreaterThan(0);
+    expect(packComponents('gone')).toEqual([]);
   });
 
   test('the default pieces of a template are the ones its first components restore', async () => {

@@ -1,0 +1,18 @@
+{
+  "id": "length-midi",
+  "category": "length",
+  "order": 2,
+  "labels": {
+    "fr": "Midi",
+    "en": "Midi"
+  },
+  "removes": [
+    "zone-skirt",
+    "part-hem"
+  ],
+  "below": false,
+  "views": {
+    "front": "<path id=\"zone-skirt\" d=\"M 320 225 L 480 225 L 588 760 C 480 780 320 780 212 760 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"part-hem\" d=\"M 216 748 C 322 768 478 768 584 748\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/>",
+    "back": "<path id=\"zone-skirt\" d=\"M 320 225 L 480 225 L 588 760 C 480 780 320 780 212 760 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"part-hem\" d=\"M 216 748 C 322 768 478 768 584 748\" fill=\"none\" stroke=\"#1c1917\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-dasharray=\"6 4\"/>"
+  }
+}

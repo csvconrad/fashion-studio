@@ -346,6 +346,25 @@ try {
   await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
   await page.getByRole('button', { name: 'Grille' }).click();
 
+  // Guides: add one, move it, draw against it, then drag it off the artboard.
+  const guides = async () => JSON.parse((await frontSketch()).doc).guides;
+  await page.getByRole('button', { name: 'Repère vertical' }).click();
+  await saved();
+  assert.deepEqual(await guides(), { x: [260], y: [] });
+  await dragOn([260, 30], [150, 30]);
+  await saved();
+  assert.ok(near((await guides()).x, [150]), JSON.stringify(await guides()));
+  const guideX = (await guides()).x[0];
+  await toolButton('Ligne').click();
+  await dragOn([guideX + 3, 20], [guideX - 4, 60]);
+  await saved();
+  assert.deepEqual((await lastShape()).points.map((point) => point[0]), [guideX, guideX], 'both ends of the line should sit on the guide');
+  assert.ok(!(await frontSketch()).svg.includes('#f97316'), 'guides are never exported');
+  await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
+  await dragOn([guideX, 80], [-40, 80]);
+  await saved();
+  assert.deepEqual(await guides(), { x: [], y: [] });
+
   const zoneIds = async () => (await frontSketch()).zones.map((zone) => zone.id);
   await page.getByRole('button', { name: 'Sans poche' }).click();
   await saved();
@@ -357,7 +376,7 @@ try {
   const order = JSON.parse((await frontSketch()).doc).garment.children.map(([, item]) => item.name ?? '');
   assert.ok(order.indexOf('zone-pocket') > order.indexOf('zone-body'), 'the pocket must be drawn over the body');
   await page.mouse.click(...at(20, 20));
-  step('shapes rotate, the grid snaps new shapes, and garment pieces can be swapped');
+  step('shapes rotate, the grid and guides snap new shapes, and garment pieces can be swapped');
 
   // Annotation and freehand.
   await toolButton('Annotation').click();
@@ -526,7 +545,7 @@ try {
   await page.mouse.move(dbox.x + dbox.width * 0.5, dbox.y + dbox.height * 0.36, { steps: 4 });
   await page.mouse.move(dbox.x + dbox.width * 0.64, dbox.y + dbox.height * 0.36, { steps: 4 });
   await page.mouse.up();
-  await page.getByRole('button', { name: 'Retirer A du schéma' }).waitFor();
+  await page.waitForFunction(() => decodeURIComponent(document.querySelector('[data-testid=pom-diagram] img').src).includes('M288 324L512 324'));
   assert.match(decodeURIComponent(await diagram.locator('img').getAttribute('src')), />A<\/text>/);
   await page.getByRole('button', { name: 'Ajouter un point de mesure' }).click();
   await page.getByText('Gradation incomplète : il manque des tailles pour H.').waitFor();
@@ -536,6 +555,9 @@ try {
   const chest = (await records(`measurement?styleId=${styleId}`)).find((point) => point.code === 'A');
   assert.deepEqual([chest.base, chest.grades, chest.tolPlus], [6000, { S: -250, L: 250, XL: 600 }, 100]);
   assert.deepEqual([chest.guide.view, Math.round(chest.guide.x1 * 100), Math.round(chest.guide.x2 * 100), Math.round(chest.guide.y1 * 100)], ['front', 36, 64, 36]);
+  // The other typical points arrive already located on the template.
+  const hem = (await records(`measurement?styleId=${styleId}`)).find((point) => point.code === 'B');
+  assert.deepEqual(hem.guide, { view: 'front', x1: 0.3625, y1: 0.7222, x2: 0.6375, y2: 0.7222 });
   step('measurement chart grades sizes from a step, accepts manual corrections and rejects invalid input');
 
   // ── Costing ──

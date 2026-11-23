@@ -1,0 +1,16 @@
+{
+  "id": "neck-v",
+  "category": "neck",
+  "order": 1,
+  "labels": {
+    "fr": "Encolure en V",
+    "en": "V-neck"
+  },
+  "removes": [
+    "zone-bodice"
+  ],
+  "below": false,
+  "views": {
+    "front": "<path id=\"zone-bodice\" d=\"M 345 150 L 310 160 C 312 215 300 250 290 285 L 305 400 L 495 400 L 510 285 C 500 250 488 215 490 160 L 455 150 L 400 250 L 345 150 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/>"
+  }
+}

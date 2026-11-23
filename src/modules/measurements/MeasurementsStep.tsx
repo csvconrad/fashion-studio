@@ -129,6 +129,7 @@ export function MeasurementsStep({ style }: { style: Entity<'style'> }) {
           tolPlus: point.tolerance,
           tolMinus: point.tolerance,
           grades: uniformGrades(sizes, style.baseSize, point.step) ?? {},
+          guide: point.guide ?? null,
           order: nextOrder + index,
         });
       }

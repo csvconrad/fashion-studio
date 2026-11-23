@@ -53,6 +53,8 @@ const pomSchema = z.array(
     base: z.number().int().positive(),
     tolerance: z.number().int().positive(),
     step: z.number().int().positive(),
+    /** Where the point is measured on the pack's own template, as fractions of the artboard. */
+    guide: z.object({ view: z.enum(['front', 'back']), x1: z.number(), y1: z.number(), x2: z.number(), y2: z.number() }).optional(),
   }),
 );
 const bomSchema = z.array(

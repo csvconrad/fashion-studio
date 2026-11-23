@@ -1,0 +1,14 @@
+{
+  "id": "pocket-none",
+  "category": "pocket",
+  "order": 1,
+  "labels": {
+    "fr": "Sans poche dos",
+    "en": "No back pocket"
+  },
+  "removes": [
+    "zone-back-pocket"
+  ],
+  "below": false,
+  "views": {}
+}

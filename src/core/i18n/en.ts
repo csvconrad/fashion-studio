@@ -544,6 +544,7 @@ export const en: Record<MessageKey, string> = {
   'sketch.parts': 'Pieces',
   'sketch.part.neck': 'Neckline',
   'sketch.part.sleeves': 'Sleeves',
+  'sketch.part.length': 'Length',
   'sketch.part.pocket': 'Pocket',
   'sketch.partsHelp': 'Replaces a piece of the sketch with another. Edits made to the replaced piece are lost; Undo brings it back.',
   'pom.diagram': 'Measurement diagram',
@@ -572,6 +573,10 @@ export const en: Record<MessageKey, string> = {
   'proposals.addAll': 'Add all',
   'proposals.none': 'The assistant has nothing more to propose.',
   'proposals.warning': 'AI-generated proposals. Nothing is added until you ask; check the values.',
+  'sketch.guideVertical': 'Vertical guide',
+  'sketch.guideHorizontal': 'Horizontal guide',
+  'sketch.guidesClear': 'Clear guides',
+  'sketch.guideHelp': 'Adds a guide that drawn points snap to. Move it with the Select tool; drag it off the artboard to remove it.',
 
   'glossary.title': 'Glossary',
   'glossary.intro': 'The vocabulary of the trade. The French term is the one used in the French interface.',

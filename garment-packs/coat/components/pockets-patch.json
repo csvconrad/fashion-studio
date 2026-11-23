@@ -1,0 +1,16 @@
+{
+  "id": "pockets-patch",
+  "category": "pocket",
+  "order": 1,
+  "labels": {
+    "fr": "Poches plaquées",
+    "en": "Patch pockets"
+  },
+  "removes": [
+    "zone-pockets"
+  ],
+  "below": false,
+  "views": {
+    "front": "<path id=\"zone-pockets\" d=\"M 300 540 L 380 540 L 380 628 L 300 628 Z M 500 540 L 420 540 L 420 628 L 500 628 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/>"
+  }
+}

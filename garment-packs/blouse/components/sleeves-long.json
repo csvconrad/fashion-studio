@@ -1,0 +1,19 @@
+{
+  "id": "sleeves-long",
+  "category": "sleeves",
+  "order": 0,
+  "labels": {
+    "fr": "Manches longues",
+    "en": "Long sleeves"
+  },
+  "removes": [
+    "zone-sleeve-right",
+    "zone-sleeve-left",
+    "zone-cuffs"
+  ],
+  "below": true,
+  "views": {
+    "front": "<path id=\"zone-sleeve-right\" d=\"M 270 190 L 160 560 L 215 580 L 290 330 L 290 295 C 290 255 285 220 270 190 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"zone-sleeve-left\" d=\"M 530 190 L 640 560 L 585 580 L 510 330 L 510 295 C 510 255 515 220 530 190 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"zone-cuffs\" d=\"M 160 560 L 215 580 L 207 612 L 150 592 Z M 640 560 L 585 580 L 593 612 L 650 592 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/>",
+    "back": "<path id=\"zone-sleeve-left\" d=\"M 270 190 L 160 560 L 215 580 L 290 330 L 290 295 C 290 255 285 220 270 190 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"zone-sleeve-right\" d=\"M 530 190 L 640 560 L 585 580 L 510 330 L 510 295 C 510 255 515 220 530 190 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path id=\"zone-cuffs\" d=\"M 160 560 L 215 580 L 207 612 L 150 592 Z M 640 560 L 585 580 L 593 612 L 650 592 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/>"
+  }
+}

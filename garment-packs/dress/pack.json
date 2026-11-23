@@ -22,6 +22,14 @@
     "zone-skirt": {
       "fr": "Jupe",
       "en": "Skirt"
+    },
+    "zone-sleeve-right": {
+      "fr": "Manche droite",
+      "en": "Right sleeve"
+    },
+    "zone-sleeve-left": {
+      "fr": "Manche gauche",
+      "en": "Left sleeve"
     }
   }
 }

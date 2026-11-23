@@ -1,0 +1,16 @@
+{
+  "id": "pocket-back",
+  "category": "pocket",
+  "order": 0,
+  "labels": {
+    "fr": "Poche dos",
+    "en": "Back pocket"
+  },
+  "removes": [
+    "zone-back-pocket"
+  ],
+  "below": false,
+  "views": {
+    "back": "<path id=\"zone-back-pocket\" d=\"M 430 245 L 482 245 L 482 305 L 430 305 Z\" fill=\"#ffffff\" stroke=\"#1c1917\" stroke-width=\"2\" stroke-linejoin=\"round\"/>"
+  }
+}

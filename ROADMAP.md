@@ -19,7 +19,7 @@ Les neuf phases prévues sont construites. Ce qui manque encore par rapport à l
 
 ## Reste à faire sur les phases livrées
 
-Prévu dans `docs/MODULES.md` et pas encore construit :
+Ce qui manque encore par rapport à `docs/MODULES.md`, ou n'a pas pu être vérifié :
 
 - **Patron de robe** : aucun modèle FreeSewing ne correspond ; les huit autres types ont le leur.
 - **Aperçu des liens sur un vrai site** : la récupération du titre et de l'image est testée avec des pages simulées, pas contre un site réel.
@@ -27,13 +27,11 @@ Prévu dans `docs/MODULES.md` et pas encore construit :
 - **Génération d'images** (croquis → rendu réaliste, variantes, motifs) : non construite. Claude ne génère pas d'images ; il faut choisir un fournisseur d'images et un budget.
 - **Essai de l'assistante avec le vrai service** : le code qui appelle l'API Claude n'a été vérifié qu'à la compilation et avec un faux modèle, faute de clé d'API sur la machine de développement. À essayer dès qu'une clé est configurée.
 
-- **Pièces interchangeables pour sept types de vêtement** : seuls le t-shirt (encolure, manches, poche) et le sweat à capuche (poche) en ont. Le mécanisme est en place ; il reste à dessiner les pièces.
-- **Repères libres dans l'éditeur** : la grille aimantée existe, pas les repères qu'on tire depuis une règle.
-- **Schéma des mesures prérempli** : les lignes de mesure se placent à la main ; les mesures types n'apportent pas leur emplacement.
+Trois de ces points attendent une décision ou du matériel : le fournisseur d'images et son budget, une clé d'API pour essayer l'assistante, et la tablette graphique pour vérifier la pression du stylet.
 
 ## Paquets de vêtements
 
-Les neuf types ont un gabarit face et dos, des points de mesure types et une nomenclature type : t-shirt, sweat à capuche, jogging, robe, jupe, chemisier, pantalon, veste, manteau. Les gabarits sont des points de départ volontairement simples, à redessiner dans l'éditeur.
+Les neuf types ont un gabarit face et dos, des pièces interchangeables, des points de mesure types déjà placés sur le croquis et une nomenclature type : t-shirt, sweat à capuche, jogging, robe, jupe, chemisier, pantalon, veste, manteau. Les gabarits sont des points de départ volontairement simples, à redessiner dans l'éditeur.
 
 Pour ajouter un type : créer un dossier dans `garment-packs/` (voir `docs/DONNEES.md`).
 

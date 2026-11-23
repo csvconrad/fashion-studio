@@ -1,0 +1,15 @@
+{
+  "id": "sleeves-none",
+  "category": "sleeves",
+  "order": 0,
+  "labels": {
+    "fr": "Sans manches",
+    "en": "Sleeveless"
+  },
+  "removes": [
+    "zone-sleeve-right",
+    "zone-sleeve-left"
+  ],
+  "below": true,
+  "views": {}
+}

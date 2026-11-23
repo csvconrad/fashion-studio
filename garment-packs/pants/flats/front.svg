@@ -6,8 +6,8 @@
   <path d="M 360 146 L 360 184" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
   <path d="M 440 146 L 440 184" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
   <path d="M 482 146 L 482 184" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
-  <path d="M 296 778 L 392 778" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
-  <path d="M 504 778 L 408 778" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
+  <path id="part-hem-right" d="M 296 778 L 392 778" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
+  <path id="part-hem-left" d="M 504 778 L 408 778" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
   <path d="M 400 180 L 400 290 C 400 304 384 304 384 288 L 384 180" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
   <path d="M 326 184 L 302 280" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
   <path d="M 474 184 L 498 280" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
