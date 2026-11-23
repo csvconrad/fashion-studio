@@ -19,7 +19,7 @@ npm run e2e     # parcours complet dans Chrome (après build), base jetable
 3. **Un type de vêtement est un paquet de données** dans `garment-packs/`, pas du code. Aucun `if (type === 'tshirt')` dans les modules.
 4. **Aucun texte en dur dans l'interface.** Tout passe par `src/core/i18n` (français et anglais). La fiche technique s'exporte dans une langue indépendante de celle de l'interface.
 5. **L'argent est stocké en centièmes entiers avec sa devise** ; les longueurs en millimètres entiers. La conversion vers les unités d'affichage se fait à l'affichage.
-6. **L'accès aux données passe par `src/core/data`** ; pour modifier un champ d'un enregistrement existant, utiliser `patchRecord`, pas `saveRecord` avec une copie chargée plus tôt.  (interface `DataStore` : HTTP vers le serveur, mémoire pour les tests). Aucun module n'appelle `fetch` directement. Les entités sont définies une seule fois, en Zod, dans `shared/`.
+6. **L'accès aux données passe par `src/core/data`** (interface `DataStore` : HTTP vers le serveur, mémoire pour les tests). Aucun module n'appelle `fetch` directement. Les entités sont définies une seule fois, en Zod, dans `shared/`. Pour modifier un champ d'un enregistrement existant, utiliser `patchRecord`, pas `saveRecord` avec une copie chargée plus tôt.
 7. **L'IA propose, l'utilisatrice valide.** Aucune fonction d'IA n'écrit dans les données sans confirmation. Les clés d'API restent côté serveur. Le texte envoyé au modèle ne contient ni prix, ni fournisseurs, ni coordonnées (`server/ai-context.ts`).
 8. **Pédagogie.** Tout terme technique affiché a une entrée dans `docs/GLOSSAIRE.md` et une infobulle.
 9. **Interface en français**, vocabulaire du glossaire. Le code (identifiants, commentaires) est en anglais.
