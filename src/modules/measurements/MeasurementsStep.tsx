@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { deleteRecord, saveRecord, useRecords, type Entity } from '../../core/data/index.ts';
+import { deleteRecord, patchRecord, saveRecord, useRecords, type Entity } from '../../core/data/index.ts';
 import { packMeasurements } from '../../core/garments/index.ts';
 import { gradedValue, ungradedSizes, uniformGrades, uniformStep } from '../../core/grading.ts';
 import { useLocale, useT } from '../../core/i18n/index.ts';
@@ -28,7 +28,8 @@ export function MeasurementsStep({ style }: { style: Entity<'style'> }) {
   const points = [...query.data].sort((a, b) => a.order - b.order);
   const template = packMeasurements(style.garmentType);
   const nextOrder = Math.max(-1, ...points.map((point) => point.order)) + 1;
-  const save = (point: Measurement, patch: Partial<Measurement>) => saveRecord('measurement', { ...point, ...patch }).catch(() => setFailed(true));
+  const save = (point: Measurement, patch: Partial<Measurement> | ((current: Measurement) => Partial<Measurement>)) =>
+    patchRecord('measurement', point.id, patch).catch(() => setFailed(true));
 
   async function applyTemplate() {
     try {
@@ -194,7 +195,7 @@ export function MeasurementsStep({ style }: { style: Entity<'style'> }) {
                               placeholder="—"
                               aria-label={t('pom.valueOf', { code: point.code, size })}
                               onChange={(next) =>
-                                void save(point, isBase ? { base: next } : { grades: { ...point.grades, [size]: next - point.base } })
+                                void save(point, (current) => (isBase ? { base: next } : { grades: { ...current.grades, [size]: next - current.base } }))
                               }
                             />
                           </td>

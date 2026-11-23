@@ -29,10 +29,10 @@ Marque (brand)
            ├── Ligne de nomenclature (bomItem) ──► Matière
            ├── Point de mesure (measurement)
            ├── Scénario de coûts (costScenario)
-           └── Version de fiche technique (techpackVersion)
+           ├── Version de fiche technique (techpackVersion)
+           └── Échantillon (sample)
 ```
 
-À venir avec les phases suivantes : échantillon.
 
 | Entité | Champs principaux |
 |---|---|
@@ -48,6 +48,7 @@ Marque (brand)
 | `bomItem` | modèle, matière (ou vide), famille attendue, emplacement, consommation, taux de perte, coloris (ou tous), note, ordre |
 | `bodyMeasurement` | marque, nom, valeurs par nom de mesure FreeSewing (longueurs en dixièmes de millimètre, pente d'épaule en degrés) |
 | `measurement` | modèle, code, libellé, méthode, valeur à la taille de base, tolérances, écarts par taille, ordre |
+| `sample` | modèle, étape, état, dates de demande et de réception, taille, coloris, atelier, commentaires, corrections à reporter (texte, fait ou non), photos |
 | `costScenario` | modèle, nom, quantité, coloris, façon, développement, transport, autres frais, taux de douane, taux de change, coefficients, prix public fixé à la main, ordre |
 
 Les schémas exacts sont dans `shared/schema.ts` (Zod) et font foi.
@@ -85,6 +86,10 @@ Une zone de couleur est une forme fermée dont l'identifiant commence par `zone-
 Un coloris ne stocke que des références : l'identifiant de la couleur de la bibliothèque pour chaque zone. Le rendu est calculé par `applyColorway` (`src/core/colorway.ts`) à partir du `svg` du croquis. Une couleur supprimée de la bibliothèque laisse la zone sans couleur.
 
 Un placement (imprimé, broderie) porte sa position et sa taille sur le croquis en fractions de la planche, et ses dimensions réelles en dixièmes de millimètre.
+
+## Modifier un enregistrement
+
+L'interface modifie un champ avec `patchRecord(collection, id, changement)` (`src/core/data`), jamais en renvoyant l'enregistrement tel qu'il a été chargé. Le changement s'applique à la version la plus récente de l'enregistrement, après les modifications encore en cours d'enregistrement, et s'affiche tout de suite. Deux modifications rapprochées (cocher une case puis taper un commentaire) ne s'écrasent donc pas.
 
 ## Stockage
 

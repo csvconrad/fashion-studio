@@ -14,5 +14,14 @@
     "XL"
   ],
   "baseSize": "M",
-  "zones": {}
+  "zones": {
+    "zone-skirt": {
+      "fr": "Jupe",
+      "en": "Skirt"
+    },
+    "zone-waistband": {
+      "fr": "Ceinture",
+      "en": "Waistband"
+    }
+  }
 }

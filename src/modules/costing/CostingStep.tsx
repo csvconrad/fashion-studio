@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CURRENCIES, MATERIAL_KINDS, type Currency } from '../../../shared/schema.ts';
 import { computeCost, marginForMultiplier, type CostLine } from '../../core/costing.ts';
-import { deleteRecord, saveRecord, useRecords, type Entity } from '../../core/data/index.ts';
+import { deleteRecord, patchRecord, saveRecord, useRecords, type Entity } from '../../core/data/index.ts';
 import { useLocale, useT } from '../../core/i18n/index.ts';
 import type { GlossaryId } from '../../core/i18n/glossary.ts';
 import { formatMoney, formatPercent, type Money } from '../../core/units.ts';
@@ -52,7 +52,7 @@ function ScenarioCard({
   const t = useT();
   const locale = useLocale();
   const brand = useBrand();
-  const save = (patch: Partial<Scenario>) => saveRecord('costScenario', { ...scenario, ...patch }).catch(onError);
+  const save = (patch: Partial<Scenario> | ((current: Scenario) => Partial<Scenario>)) => patchRecord('costScenario', scenario.id, patch).catch(onError);
 
   const used = lines.filter((line) => line.colorwayId === null || line.colorwayId === scenario.colorwayId);
   const cost = computeCost({ ...scenario, currency: brand.currency, lines: used, taxRate: brand.taxRate });
@@ -123,7 +123,7 @@ function ScenarioCard({
             <NumberInput
               className={`mt-1 ${scenario.rates[currency] === undefined ? 'border-amber-400 bg-amber-50' : ''}`}
               value={scenario.rates[currency] ?? 0}
-              onChange={(rate) => rate > 0 && void save({ rates: { ...scenario.rates, [currency]: rate } })}
+              onChange={(rate) => rate > 0 && void save((current) => ({ rates: { ...current.rates, [currency]: rate } }))}
             />
           </label>
         ))}

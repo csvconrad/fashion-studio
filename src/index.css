@@ -21,3 +21,13 @@ body {
 dialog::backdrop {
   background: rgb(28 25 23 / 0.45);
 }
+
+/* Printed pages (line sheet): let the content flow over as many pages as it needs. */
+@media print {
+  html,
+  body,
+  #root {
+    height: auto;
+    background: #ffffff;
+  }
+}

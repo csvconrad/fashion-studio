@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900">
+  <path id="zone-leg-left" d="M 300 180 L 400 180 L 400 325 L 388 790 L 304 790 C 292 570 292 380 300 180 Z" fill="#ffffff" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path id="zone-leg-right" d="M 500 180 L 400 180 L 400 325 L 412 790 L 496 790 C 508 570 508 380 500 180 Z" fill="#ffffff" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path id="zone-waistband" d="M 300 150 L 500 150 L 500 180 L 300 180 Z" fill="#ffffff" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M 318 146 L 318 184" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M 360 146 L 360 184" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M 440 146 L 440 184" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M 482 146 L 482 184" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M 296 778 L 392 778" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
+  <path d="M 504 778 L 408 778" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
+  <path d="M 345 180 L 350 240" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M 455 180 L 450 240" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M 322 262 L 380 262" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M 478 262 L 420 262" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M 322 270 L 380 270" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
+  <path d="M 478 270 L 420 270" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
+</svg>

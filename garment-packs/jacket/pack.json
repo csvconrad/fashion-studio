@@ -14,5 +14,26 @@
     "XL"
   ],
   "baseSize": "M",
-  "zones": {}
+  "zones": {
+    "zone-body": {
+      "fr": "Corps",
+      "en": "Body"
+    },
+    "zone-lapels": {
+      "fr": "Col et revers",
+      "en": "Collar and lapels"
+    },
+    "zone-pockets": {
+      "fr": "Rabats de poche",
+      "en": "Pocket flaps"
+    },
+    "zone-sleeve-right": {
+      "fr": "Manche droite",
+      "en": "Right sleeve"
+    },
+    "zone-sleeve-left": {
+      "fr": "Manche gauche",
+      "en": "Left sleeve"
+    }
+  }
 }

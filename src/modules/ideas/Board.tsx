@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { deleteRecord, saveRecord, uploadFile, useRecords, type Entity } from '../../core/data/index.ts';
+import { deleteRecord, patchRecord, saveRecord, uploadFile, useRecords, type Entity } from '../../core/data/index.ts';
 import { prepareImage, samplePixels } from '../../core/images.ts';
 import { useT } from '../../core/i18n/index.ts';
 import { extractPalette, readableOn } from '../../core/palette.ts';
@@ -97,8 +97,7 @@ export function Board({ ownerId }: { ownerId: string }) {
   const topZ = items.reduce((max, item) => Math.max(max, item.z), 0);
 
   const save = (draft: Draft) => saveRecord('boardItem', draft).catch(() => setError(t('common.saveError')));
-  // Timestamps travel along but the server sets its own.
-  const update = (item: Item, patch: Partial<Draft>) => save({ ...item, ...patch });
+  const update = (item: Item, patch: Partial<Draft>) => patchRecord('boardItem', item.id, patch).catch(() => setError(t('common.saveError')));
 
   /** Where a new item goes: to the right of the latest one, or on a new row when the board is full across. */
   function nextSpot(): { x: number; y: number } {

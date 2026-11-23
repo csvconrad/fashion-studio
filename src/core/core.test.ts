@@ -60,7 +60,7 @@ describe('i18n', () => {
 
   test('fills placeholders', () => {
     expect(translate('fr', 'collection.styleCountOther', { count: 3 })).toBe('3 modèles');
-    expect(translate('en', 'step.soon', { phase: 5 })).toBe('This step arrives in phase 5 of the roadmap.');
+    expect(translate('en', 'tp.page', { page: 2, pages: 11 })).toBe('Page 2 / 11');
   });
 
   test('every glossary entry has a term and a definition in both languages', () => {
@@ -137,7 +137,8 @@ describe('garment flats', () => {
         for (const id of ids) expect(pack.zones[id], `${pack.id}/${view} ${id}`).toBeDefined();
       }
     }
-    expect(await loadFlat('coat', 'front')).toBeNull();
+    for (const pack of garmentPacks) expect(await loadFlat(pack.id, 'front'), pack.id).toContain('zone-');
+    expect(await loadFlat('gone', 'front')).toBeNull();
   });
 
   test('names a zone from the user label, then the pack, then the id', () => {

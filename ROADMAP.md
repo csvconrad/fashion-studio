@@ -2,6 +2,8 @@
 
 Chaque phase livre quelque chose d'utilisable. Le détail des modules est dans `docs/MODULES.md`.
 
+Les neuf phases prévues sont construites. Ce qui manque encore par rapport à la spécification est listé sous « Reste à faire ».
+
 | Phase | Contenu | Résultat | État |
 |---|---|---|---|
 | 0. Remise à zéro | Archivage de l'ancienne application, documentation, squelette, trois essais techniques | Socle et choix techniques validés | Fait |
@@ -13,7 +15,7 @@ Chaque phase livre quelque chose d'utilisable. Le détail des modules est dans `
 | 6. Fiche technique | PDF français / anglais, versions, contrôle de complétude | Dossier envoyable à un atelier | Fait |
 | 7. IA | Rendus, assistante, aide aux coûts | Assistante et estimations de consommation | Partiel, voir « Reste à faire » |
 | 8. Patrons | FreeSewing, export SVG, impression grandeur nature | Patron de base à ses mesures pour huit types de vêtement | Fait, voir « Reste à faire » |
-| 9. Suivi | Échantillons, catalogue, paquets de vêtements restants | | À faire |
+| 9. Suivi | Échantillons, catalogue, gabarits des six types de vêtement restants | Suivre ses prototypes et présenter sa collection | Fait |
 
 ## Reste à faire sur les phases livrées
 
@@ -35,13 +37,15 @@ Prévu dans `docs/MODULES.md` et pas encore construit :
 - **Propositions structurées de l'assistante** (nomenclature, points de mesure, notes de construction à accepter d'un clic) : seule l'estimation des consommations l'est ; le reste passe par la conversation.
 - **Journal des changements entre versions** de la fiche technique : chaque version est un PDF figé, sans comparaison automatique avec la précédente.
 - **Visuels WebP et GIF** des placements : le PDF n'affiche que les visuels PNG et JPEG.
+- **Catalogue** : les prix viennent du premier scénario de coûts de chaque modèle, sans choix du scénario ni mise en page personnalisable.
 - **Réordonner** les lignes de nomenclature et les points de mesure.
 - **Gestion des couleurs dans la bibliothèque** : les couleurs se gèrent depuis l'étape Coloris.
 
 ## Paquets de vêtements
 
-Avec gabarits face et dos : t-shirt, sweat à capuche, robe.
-Sans gabarit pour l'instant (page blanche), prévus en phase 9 : jogging, jupe, chemisier, pantalon, veste, manteau.
+Les neuf types ont un gabarit face et dos, des points de mesure types et une nomenclature type : t-shirt, sweat à capuche, jogging, robe, jupe, chemisier, pantalon, veste, manteau. Les gabarits sont des points de départ volontairement simples, à redessiner dans l'éditeur.
+
+Pour ajouter un type : créer un dossier dans `garment-packs/` (voir `docs/DONNEES.md`).
 
 ## Points ouverts
 

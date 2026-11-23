@@ -12,27 +12,15 @@ import { BomStep } from '../materials/BomStep.tsx';
 import { MeasurementsStep } from '../measurements/MeasurementsStep.tsx';
 import { PatternStep } from '../pattern/PatternStep.tsx';
 import { TechpackStep } from '../techpack/TechpackStep.tsx';
+import { TrackingStep } from '../tracking/TrackingStep.tsx';
 import { StyleFields } from './StyleFields.tsx';
 import { saveStyle, type StyleValues } from './values.ts';
 
 // The drawing engine is large; it is loaded when the sketch step is first opened.
 const SketchStep = lazy(() => import('../sketch/SketchStep.tsx').then((module) => ({ default: module.SketchStep })));
 
-/** Steps of a style, in workflow order. `phase` is the roadmap phase that delivers the step. */
-const STEPS = [
-  { id: 'overview', phase: null },
-  { id: 'ideas', phase: null },
-  { id: 'sketch', phase: null },
-  { id: 'colorways', phase: null },
-  { id: 'materials', phase: null },
-  { id: 'measurements', phase: null },
-  { id: 'costing', phase: null },
-  { id: 'techpack', phase: null },
-  { id: 'pattern', phase: null },
-  { id: 'tracking', phase: 9 },
-] as const;
-
-type UpcomingStep = Extract<(typeof STEPS)[number], { phase: number }>['id'];
+/** Steps of a style, in workflow order. */
+const STEPS = ['overview', 'ideas', 'sketch', 'colorways', 'materials', 'measurements', 'costing', 'techpack', 'pattern', 'tracking'] as const;
 
 function Overview({ style }: { style: Entity<'style'> }) {
   const t = useT();
@@ -89,17 +77,6 @@ function Overview({ style }: { style: Entity<'style'> }) {
   );
 }
 
-function Upcoming({ step, phase }: { step: UpcomingStep; phase: number }) {
-  const t = useT();
-  return (
-    <div className="max-w-2xl rounded-xl border border-dashed border-stone-300 bg-white p-8">
-      <h2 className="font-display text-2xl">{t(`step.${step}`)}</h2>
-      <p className="mt-2 text-stone-700">{t(`step.${step}.text`)}</p>
-      <p className="mt-4 text-sm text-stone-500">{t('step.soon', { phase })}</p>
-    </div>
-  );
-}
-
 export function StylePage() {
   const { id = '', step: stepId } = useParams();
   const t = useT();
@@ -112,7 +89,7 @@ export function StylePage() {
   if (style.data === null) return <Notice>{t('style.notFound')}</Notice>;
   const current = style.data;
 
-  const step = STEPS.find((candidate) => candidate.id === stepId);
+  const step = STEPS.find((candidate) => candidate === stepId);
   if (!step) return <Navigate to={`/styles/${id}/overview`} replace />;
 
   return (
@@ -143,9 +120,9 @@ export function StylePage() {
       <nav className="-mx-4 mb-6 overflow-x-auto border-b border-stone-200 px-4 md:mx-0 md:px-0">
         <ol className="flex gap-1 whitespace-nowrap text-sm">
           {STEPS.map((candidate, index) => (
-            <li key={candidate.id}>
+            <li key={candidate}>
               <NavLink
-                to={`/styles/${id}/${candidate.id}`}
+                to={`/styles/${id}/${candidate}`}
                 className={({ isActive }) =>
                   `-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2.5 ${
                     isActive
@@ -155,26 +132,26 @@ export function StylePage() {
                 }
               >
                 {index > 0 && <span className="text-xs text-stone-400">{index}</span>}
-                {t(`step.${candidate.id}`)}
+                {t(`step.${candidate}`)}
               </NavLink>
             </li>
           ))}
         </ol>
       </nav>
-      {step.id === 'overview' && <Overview key={current.id} style={current} />}
-      {step.id === 'ideas' && <Board key={current.id} ownerId={current.id} />}
-      {step.id === 'sketch' && (
+      {step === 'overview' && <Overview key={current.id} style={current} />}
+      {step === 'ideas' && <Board key={current.id} ownerId={current.id} />}
+      {step === 'sketch' && (
         <Suspense fallback={<QueryState loading failed={false} />}>
           <SketchStep key={current.id} style={current} />
         </Suspense>
       )}
-      {step.id === 'colorways' && <ColorwaysStep key={current.id} style={current} />}
-      {step.id === 'materials' && <BomStep key={current.id} style={current} />}
-      {step.id === 'measurements' && <MeasurementsStep key={current.id} style={current} />}
-      {step.id === 'costing' && <CostingStep key={current.id} style={current} />}
-      {step.id === 'techpack' && <TechpackStep key={current.id} style={current} />}
-      {step.id === 'pattern' && <PatternStep key={current.id} style={current} />}
-      {step.phase !== null && <Upcoming step={step.id} phase={step.phase} />}
+      {step === 'colorways' && <ColorwaysStep key={current.id} style={current} />}
+      {step === 'materials' && <BomStep key={current.id} style={current} />}
+      {step === 'measurements' && <MeasurementsStep key={current.id} style={current} />}
+      {step === 'costing' && <CostingStep key={current.id} style={current} />}
+      {step === 'techpack' && <TechpackStep key={current.id} style={current} />}
+      {step === 'pattern' && <PatternStep key={current.id} style={current} />}
+      {step === 'tracking' && <TrackingStep key={current.id} style={current} />}
     </>
   );
 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MATERIAL_KINDS } from '../../../shared/schema.ts';
 import { lineCost } from '../../core/costing.ts';
-import { aiEstimate, deleteRecord, saveRecord, useAiEnabled, useRecords, type CostEstimate, type Entity } from '../../core/data/index.ts';
+import { aiEstimate, deleteRecord, patchRecord, saveRecord, useAiEnabled, useRecords, type CostEstimate, type Entity } from '../../core/data/index.ts';
 import { packBom } from '../../core/garments/index.ts';
 import { useLocale, useT } from '../../core/i18n/index.ts';
 import { formatMoney, formatNumber } from '../../core/units.ts';
@@ -32,7 +32,7 @@ export function BomStep({ style }: { style: Entity<'style'> }) {
   const sorted = [...lines.data].sort((a, b) => a.order - b.order);
   const template = packBom(style.garmentType);
   const nextOrder = Math.max(-1, ...sorted.map((line) => line.order)) + 1;
-  const save = (line: Line, patch: Partial<Line>) => saveRecord('bomItem', { ...line, ...patch }).catch(() => setFailed(true));
+  const save = (line: Line, patch: Partial<Line>) => patchRecord('bomItem', line.id, patch).catch(() => setFailed(true));
   const blank = (order: number) => ({
     id: crypto.randomUUID(),
     styleId: style.id,

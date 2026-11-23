@@ -14,5 +14,18 @@
     "XL"
   ],
   "baseSize": "M",
-  "zones": {}
+  "zones": {
+    "zone-leg-right": {
+      "fr": "Jambe droite",
+      "en": "Right leg"
+    },
+    "zone-leg-left": {
+      "fr": "Jambe gauche",
+      "en": "Left leg"
+    },
+    "zone-waistband": {
+      "fr": "Ceinture",
+      "en": "Waistband"
+    }
+  }
 }

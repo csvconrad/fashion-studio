@@ -14,5 +14,34 @@
     "XL"
   ],
   "baseSize": "M",
-  "zones": {}
+  "zones": {
+    "zone-body": {
+      "fr": "Corps",
+      "en": "Body"
+    },
+    "zone-placket": {
+      "fr": "Patte de boutonnage",
+      "en": "Button placket"
+    },
+    "zone-collar": {
+      "fr": "Col",
+      "en": "Collar"
+    },
+    "zone-yoke": {
+      "fr": "Empiècement dos",
+      "en": "Back yoke"
+    },
+    "zone-cuffs": {
+      "fr": "Poignets",
+      "en": "Cuffs"
+    },
+    "zone-sleeve-right": {
+      "fr": "Manche droite",
+      "en": "Right sleeve"
+    },
+    "zone-sleeve-left": {
+      "fr": "Manche gauche",
+      "en": "Left sleeve"
+    }
+  }
 }

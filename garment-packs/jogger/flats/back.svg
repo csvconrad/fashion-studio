@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900">
+  <path id="zone-leg-left" d="M 300 185 L 400 185 L 400 330 L 375 750 L 308 750 C 292 530 292 385 300 185 Z" fill="#ffffff" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path id="zone-leg-right" d="M 500 185 L 400 185 L 400 330 L 425 750 L 492 750 C 508 530 508 385 500 185 Z" fill="#ffffff" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path id="zone-cuffs" d="M 308 750 L 375 750 L 372 790 L 311 790 Z M 492 750 L 425 750 L 428 790 L 489 790 Z" fill="#f5f5f4" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path id="zone-waistband" d="M 300 150 L 500 150 L 500 185 L 300 185 Z" fill="#f5f5f4" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M 303 161 L 497 161" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
+  <path d="M 303 173 L 497 173" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
+  <path id="zone-back-pocket" d="M 430 245 L 482 245 L 482 305 L 430 305 Z" fill="#ffffff" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+</svg>

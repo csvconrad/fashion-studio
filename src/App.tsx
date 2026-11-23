@@ -8,6 +8,7 @@ import { BrandSetup, Settings } from './modules/brand/pages.tsx';
 import { CollectionPage, Collections } from './modules/collections/pages.tsx';
 import { Glossary } from './modules/glossary/Glossary.tsx';
 import { Library } from './modules/library/Library.tsx';
+import { LineSheet } from './modules/linesheet/LineSheet.tsx';
 import { StylePage } from './modules/styles/StylePage.tsx';
 import { QueryState } from './ui/index.tsx';
 
@@ -35,8 +36,8 @@ function Shell({ children }: { children: ReactNode }) {
   const inCollections = pathname === '/' || /^\/(collections|styles)\//.test(pathname);
 
   return (
-    <div className="flex h-full flex-col md:flex-row">
-      <aside className="hidden w-56 shrink-0 flex-col border-r border-stone-200 bg-white md:flex">
+    <div className="flex h-full flex-col md:flex-row print:block print:h-auto">
+      <aside className="hidden w-56 shrink-0 flex-col border-r border-stone-200 bg-white md:flex print:!hidden">
         <div className="px-5 py-6">
           <div className="font-display text-xl leading-tight">{t('app.name')}</div>
           <div className="mt-1 truncate text-xs text-stone-500">{brand.name}</div>
@@ -67,11 +68,11 @@ function Shell({ children }: { children: ReactNode }) {
         </button>
       </aside>
 
-      <main className="min-h-0 flex-1 overflow-y-auto">
+      <main className="min-h-0 flex-1 overflow-y-auto print:overflow-visible">
         <div className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-10">{children}</div>
       </main>
 
-      <nav className="flex shrink-0 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="flex shrink-0 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
         {NAV.map((item) => (
           <NavLink
             key={item.to}
@@ -116,6 +117,7 @@ function Workspace() {
         <Routes>
           <Route path="/" element={<Collections />} />
           <Route path="/collections/:id" element={<CollectionPage />} />
+          <Route path="/collections/:id/catalogue" element={<LineSheet />} />
           <Route path="/styles/:id" element={<StylePage />} />
           <Route path="/styles/:id/:step" element={<StylePage />} />
           <Route path="/library" element={<Library />} />

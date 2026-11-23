@@ -114,7 +114,7 @@ try {
   await page.getByRole('link', { name: /Coûts et prix/ }).click();
   await page.getByText('Un scénario fixe vos hypothèses').waitFor();
   await page.getByRole('link', { name: /Suivi/ }).click();
-  await page.getByText('Cette étape arrive à la phase 9 de la feuille de route.').waitFor();
+  await page.getByText('Aucun échantillon pour l’instant.').waitFor();
   await page.reload();
   await page.getByRole('link', { name: /Résumé/ }).click();
   assert.equal(await page.getByLabel('Description').inputValue(), 'Molleton épais, coupe ample.');
@@ -599,6 +599,57 @@ try {
   await shot('04j-pattern');
   assert.equal((await records('bodyMeasurement'))[0].values.chest, 10340);
   step('pattern is drafted from saved body measurements, reports missing ones, follows the ease setting and downloads');
+
+  // ── Tracking ──
+  await page.getByRole('link', { name: /Suivi/ }).click();
+  await page.getByRole('button', { name: 'Nouvel échantillon' }).click();
+  const sample = page.getByTestId('sample').first();
+  await sample.getByRole('heading', { name: 'Prototype' }).waitFor();
+  assert.equal(await sample.getByLabel('Taille').inputValue(), 'M');
+  await sample.getByLabel('État').selectOption('received');
+  await sample.getByLabel('Atelier').selectOption({ label: 'Tissus Laurentides' });
+  await sample.getByLabel('Reçu le').fill('2026-12-05');
+  await sample.getByLabel('Commentaires d’essayage').fill('Manches trop longues, capuche parfaite.');
+  await sample.getByLabel('Commentaires d’essayage').blur();
+  await sample.getByLabel('Nouvelle correction').fill('Raccourcir les manches de 2 cm');
+  await sample.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await sample.getByLabel('Nouvelle correction').fill('Élargir le bord-côte du bas');
+  await sample.getByLabel('Nouvelle correction').press('Enter');
+  await sample.getByText('2 corrections à reporter').waitFor();
+  await sample.getByLabel('Raccourcir les manches de 2 cm', { exact: true }).check();
+  await sample.getByText('1 correction à reporter').waitFor();
+  await sample.locator('input[type=file]').setInputFiles({ name: 'proto.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await sample.locator('a img').waitFor();
+  await shot('04k-tracking');
+  await page.reload();
+  await page.getByTestId('sample').first().locator('span', { hasText: 'Reçu, à vérifier' }).waitFor();
+  const [storedSample] = await records(`sample?styleId=${styleId}`);
+  assert.deepEqual(
+    [storedSample.status, storedSample.receivedOn, storedSample.comments, storedSample.corrections.map((c) => [c.text, c.done]), storedSample.photos.length],
+    ['received', '2026-12-05', 'Manches trop longues, capuche parfaite.', [['Raccourcir les manches de 2 cm', true], ['Élargir le bord-côte du bas', false]], 1],
+  );
+  step('tracking records a sample with its status, fitting comments, corrections and photos');
+
+  // ── Line sheet ──
+  await page.getByRole('link', { name: 'Première neige' }).click();
+  await page.getByRole('link', { name: 'Catalogue' }).click();
+  const card = page.getByTestId('linesheet-item');
+  await card.getByRole('heading', { name: 'Sweat Aurore' }).waitFor();
+  await card.getByText('Coloris 1 (copie)').waitFor();
+  await page.waitForFunction(() => document.querySelector('[data-testid=linesheet-retail]')?.textContent.includes('184,75'));
+  assert.equal(plainText(await card.getByTestId('linesheet-wholesale').innerText()), '92,38 $');
+  assert.match(decodeURIComponent(await card.getByRole('img', { name: 'Sweat Aurore' }).getAttribute('src')), /url\(#cw-zone-body\)/);
+  await page.emulateMedia({ media: 'print' });
+  assert.equal(await page.getByRole('link', { name: 'Bibliothèque' }).first().isVisible(), false, 'navigation must not be printed');
+  assert.equal(await page.getByRole('button', { name: 'Imprimer ou enregistrer en PDF' }).isVisible(), false);
+  assert.equal(await card.isVisible(), true);
+  await page.emulateMedia({ media: 'screen' });
+  await page.getByLabel('Afficher les prix de gros').uncheck();
+  assert.equal(await card.getByTestId('linesheet-wholesale').count(), 0);
+  await shot('04l-linesheet');
+  step('line sheet shows each style with its colorways and computed prices, and prints without the navigation');
+  await page.goto(`${BASE}/styles/${styleId}/overview`);
+  await page.getByRole('heading', { name: 'Sweat Aurore' }).waitFor();
   await page.getByRole('link', { name: /Résumé/ }).click();
 
   // Collection listing

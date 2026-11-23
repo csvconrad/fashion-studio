@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900">
+  <path id="zone-sleeve-right" d="M 262 195 L 165 580 L 222 596 L 286 330 L 286 298 C 286 258 280 228 262 195 Z" fill="#ffffff" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path id="zone-sleeve-left" d="M 538 195 L 635 580 L 578 596 L 514 330 L 514 298 C 514 258 520 228 538 195 Z" fill="#ffffff" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path id="zone-body" d="M 340 165 L 262 195 C 280 228 286 258 286 298 L 282 810 L 518 810 L 514 298 C 514 258 520 228 538 195 L 460 165 L 404 330 L 396 330 Z" fill="#ffffff" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path id="zone-lapels" d="M 340 165 L 396 330 L 352 268 L 318 222 L 345 205 Z M 460 165 L 404 330 L 448 268 L 482 222 L 455 205 Z" fill="#ffffff" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path id="zone-pockets" d="M 304 540 L 376 540 L 376 562 L 304 562 Z M 496 540 L 424 540 L 424 562 L 496 562 Z" fill="#ffffff" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M 400 330 L 400 810" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="412" cy="370" r="6" fill="#ffffff" stroke="#1c1917" stroke-width="1.5"/>
+  <circle cx="412" cy="450" r="6" fill="#ffffff" stroke="#1c1917" stroke-width="1.5"/>
+  <circle cx="412" cy="530" r="6" fill="#ffffff" stroke="#1c1917" stroke-width="1.5"/>
+  <path d="M 318 222 L 345 205" fill="none" stroke="#1c1917" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M 170 560 L 226 576" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
+  <path d="M 630 560 L 574 576" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round" stroke-dasharray="6 4"/>
+</svg>

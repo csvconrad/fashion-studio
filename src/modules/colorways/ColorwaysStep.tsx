@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { PLACEMENT_TECHNIQUES, ZONE_PATTERNS, type Placement, type ZoneFill } from '../../../shared/schema.ts';
 import { applyColorway, resolveFills, svgDataUri, technicalDrawing } from '../../core/colorway.ts';
-import { deleteRecord, saveRecord, uploadFile, useRecords, type Entity } from '../../core/data/index.ts';
+import { deleteRecord, patchRecord, saveRecord, uploadFile, useRecords, type Entity } from '../../core/data/index.ts';
 import { zoneLabel } from '../../core/garments/index.ts';
 import { prepareImage } from '../../core/images.ts';
 import { useLocale, useT } from '../../core/i18n/index.ts';
@@ -199,7 +199,8 @@ function ColorwayEditor({
     clearTimeout(timer.current);
     const value = pending.current;
     pending.current = null;
-    if (value) saveRecord('colorway', value).catch(() => setFailed(true));
+    // Only what this editor owns is sent, so that a rename made meanwhile is kept.
+    if (value) patchRecord('colorway', value.id, { zones: value.zones, placements: value.placements }).catch(() => setFailed(true));
   });
   useEffect(() => {
     const save = flush.current;
@@ -497,7 +498,7 @@ export function ColorwaysStep({ style }: { style: Entity<'style'> }) {
             maxLength={120}
             onBlur={(e) => {
               const name = e.target.value.trim();
-              if (name && name !== active.name) saveRecord('colorway', { ...active, name }).catch(() => setFailed(true));
+              if (name && name !== active.name) patchRecord('colorway', active.id, { name }).catch(() => setFailed(true));
               else e.target.value = active.name;
             }}
           />

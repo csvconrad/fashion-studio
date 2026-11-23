@@ -14,5 +14,26 @@
     "XL"
   ],
   "baseSize": "M",
-  "zones": {}
+  "zones": {
+    "zone-leg-right": {
+      "fr": "Jambe droite",
+      "en": "Right leg"
+    },
+    "zone-leg-left": {
+      "fr": "Jambe gauche",
+      "en": "Left leg"
+    },
+    "zone-cuffs": {
+      "fr": "Chevilles",
+      "en": "Ankle cuffs"
+    },
+    "zone-waistband": {
+      "fr": "Ceinture",
+      "en": "Waistband"
+    },
+    "zone-back-pocket": {
+      "fr": "Poche dos",
+      "en": "Back pocket"
+    }
+  }
 }

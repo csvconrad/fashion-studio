@@ -272,6 +272,30 @@ export const bodyMeasurementSchema = z.object({
   values: z.record(z.string().regex(/^[a-zA-Z]{1,40}$/), z.number().finite().min(0)),
 });
 
+export const SAMPLE_STAGES = ['proto', 'fit', 'preProduction', 'production'] as const;
+export const SAMPLE_STATUSES = ['requested', 'received', 'approved', 'rejected'] as const;
+
+/** A calendar date as YYYY-MM-DD, or empty. */
+const day = z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/);
+
+/** A sample of a style made by a workshop, with what was found when it was checked. */
+export const sampleSchema = z.object({
+  ...record,
+  styleId: z.uuid(),
+  stage: z.enum(SAMPLE_STAGES),
+  status: z.enum(SAMPLE_STATUSES),
+  requestedOn: day,
+  receivedOn: day,
+  size: z.string().max(12),
+  colorwayId: z.uuid().nullable(),
+  /** The workshop that made it, from the supplier library. */
+  supplierId: z.uuid().nullable(),
+  comments: z.string().max(4000),
+  /** Changes to carry over to the tech pack; `done` once they have been. */
+  corrections: z.array(z.object({ id: z.uuid(), text: z.string().trim().min(1).max(300), done: z.boolean() })).max(60),
+  photos: z.array(z.string().regex(/^\/api\/files\/[\w-]+\.[a-z0-9]+$/)).max(12),
+});
+
 export type ZoneFill = z.infer<typeof zoneFillSchema>;
 export type Placement = z.infer<typeof placementSchema>;
 
@@ -309,6 +333,7 @@ export const entities = {
   measurement: { schema: measurementSchema, parents: [{ collection: 'style', key: 'styleId' }] as ParentRef[] },
   costScenario: { schema: costScenarioSchema, parents: [{ collection: 'style', key: 'styleId' }] as ParentRef[] },
   bodyMeasurement: { schema: bodyMeasurementSchema, parents: [{ collection: 'brand', key: 'brandId' }] as ParentRef[] },
+  sample: { schema: sampleSchema, parents: [{ collection: 'style', key: 'styleId' }] as ParentRef[] },
   techpackVersion: { schema: techpackVersionSchema, parents: [{ collection: 'style', key: 'styleId' }] as ParentRef[] },
 } satisfies Record<string, EntityDef>;
 
@@ -328,7 +353,8 @@ export type CollectionName =
   | 'measurement'
   | 'costScenario'
   | 'techpackVersion'
-  | 'bodyMeasurement';
+  | 'bodyMeasurement'
+  | 'sample';
 export type Entity<K extends CollectionName> = z.infer<(typeof entities)[K]['schema']>;
 export type EntityInput<K extends CollectionName> = Omit<Entity<K>, 'createdAt' | 'updatedAt'>;
 export type Filter = { key: string; value: string };
