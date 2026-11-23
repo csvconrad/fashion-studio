@@ -261,6 +261,17 @@ export const techpackVersionSchema = z.object({
   fileUrl,
 });
 
+/**
+ * A named set of body measurements, used to draft patterns. Values are keyed by
+ * FreeSewing measurement name: lengths in tenths of a millimetre, `shoulderSlope` in degrees.
+ */
+export const bodyMeasurementSchema = z.object({
+  ...record,
+  brandId: z.uuid(),
+  name,
+  values: z.record(z.string().regex(/^[a-zA-Z]{1,40}$/), z.number().finite().min(0)),
+});
+
 export type ZoneFill = z.infer<typeof zoneFillSchema>;
 export type Placement = z.infer<typeof placementSchema>;
 
@@ -297,6 +308,7 @@ export const entities = {
   },
   measurement: { schema: measurementSchema, parents: [{ collection: 'style', key: 'styleId' }] as ParentRef[] },
   costScenario: { schema: costScenarioSchema, parents: [{ collection: 'style', key: 'styleId' }] as ParentRef[] },
+  bodyMeasurement: { schema: bodyMeasurementSchema, parents: [{ collection: 'brand', key: 'brandId' }] as ParentRef[] },
   techpackVersion: { schema: techpackVersionSchema, parents: [{ collection: 'style', key: 'styleId' }] as ParentRef[] },
 } satisfies Record<string, EntityDef>;
 
@@ -315,7 +327,8 @@ export type CollectionName =
   | 'bomItem'
   | 'measurement'
   | 'costScenario'
-  | 'techpackVersion';
+  | 'techpackVersion'
+  | 'bodyMeasurement';
 export type Entity<K extends CollectionName> = z.infer<(typeof entities)[K]['schema']>;
 export type EntityInput<K extends CollectionName> = Omit<Entity<K>, 'createdAt' | 'updatedAt'>;
 export type Filter = { key: string; value: string };

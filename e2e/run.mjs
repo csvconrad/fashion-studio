@@ -113,8 +113,8 @@ try {
   await shot('04-style-overview');
   await page.getByRole('link', { name: /Coûts et prix/ }).click();
   await page.getByText('Un scénario fixe vos hypothèses').waitFor();
-  await page.getByRole('link', { name: /Patron/ }).click();
-  await page.getByText('Cette étape arrive à la phase 8 de la feuille de route.').waitFor();
+  await page.getByRole('link', { name: /Suivi/ }).click();
+  await page.getByText('Cette étape arrive à la phase 9 de la feuille de route.').waitFor();
   await page.reload();
   await page.getByRole('link', { name: /Résumé/ }).click();
   assert.equal(await page.getByLabel('Description').inputValue(), 'Molleton épais, coupe ample.');
@@ -564,6 +564,41 @@ try {
   await bomLines.first().getByLabel('Consommation (m)').blur();
   await page.waitForFunction(() => document.querySelector('[data-testid=line-cost]').textContent.includes('28,19'));
   step('assistant answers in a side panel and keeps the conversation; estimates change a line only when applied');
+
+  // ── Pattern ──
+  await page.getByRole('link', { name: /Patron/ }).click();
+  await page.getByText('Il part du modèle libre « Hugo » de FreeSewing').waitFor();
+  await page.getByRole('button', { name: 'Nouvelles mensurations' }).click();
+  await page.getByLabel('Nom', { exact: true }).fill('Mannequin 38');
+  await page.getByLabel('Partir d’une taille standard').selectOption('38');
+  assert.equal(await page.getByLabel('Tour de poitrine', { exact: true }).inputValue(), '103,4 cm');
+  assert.equal(await page.getByLabel('Pente d’épaule (degrés)').inputValue(), '13');
+  await page.getByLabel('Tour de poitrine', { exact: true }).fill('');
+  await page.getByLabel('Tour de poitrine', { exact: true }).blur();
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await page.getByRole('button', { name: 'Générer le patron' }).click();
+  await page.getByText('Il manque des mensurations nécessaires à ce patron.').waitFor();
+  assert.deepEqual(problems.map((problem) => problem.slice(0, 3)), ['422']);
+  problems.length = 0; // the refusal above is expected
+  await page.getByRole('button', { name: 'Modifier' }).click();
+  await page.getByLabel('Tour de poitrine', { exact: true }).fill('103,4');
+  await page.getByLabel('Tour de poitrine', { exact: true }).blur();
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await page.getByRole('button', { name: 'Générer le patron' }).click();
+  const preview = page.getByRole('img', { name: 'Aperçu du patron' });
+  await preview.waitFor();
+  const sheetBefore = await page.getByRole('heading', { name: /^Patron : / }).innerText();
+  assert.match(sheetBefore, /^Patron : \d+,\d cm × \d+,\d cm$/);
+  assert.match(decodeURIComponent(await preview.getAttribute('src')), /Couper/);
+  assert.ok(await preview.evaluate((img) => img.naturalWidth > 0), 'the pattern preview should render');
+  await page.getByLabel(/Aisance de poitrine/).fill('20');
+  await page.getByRole('button', { name: 'Générer le patron' }).click();
+  await page.waitForFunction((before) => document.querySelector('h2.mr-auto')?.textContent !== before, sheetBefore);
+  const [patternFile] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Télécharger le SVG' }).click()]);
+  assert.equal(patternFile.suggestedFilename(), 'FW27-001-patron.svg');
+  await shot('04j-pattern');
+  assert.equal((await records('bodyMeasurement'))[0].values.chest, 10340);
+  step('pattern is drafted from saved body measurements, reports missing ones, follows the ease setting and downloads');
   await page.getByRole('link', { name: /Résumé/ }).click();
 
   // Collection listing

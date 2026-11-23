@@ -11,6 +11,7 @@ import { checkTechpack } from '../src/core/techpack.ts';
 import { assistantSystemPrompt, describeStyle, estimateSystemPrompt } from './ai-context.ts';
 import { AiRefusal, type Ai } from './ai.ts';
 import { packInfo } from './packs.ts';
+import { ANGLE_MEASUREMENTS, describeDesign, draftPattern } from './patterns.ts';
 import { buildTechpack, collectTechpack, renderPdf } from './techpack.ts';
 import type { Db } from './db.ts';
 
@@ -86,7 +87,7 @@ export function createApp({ db, filesDir, password, secret, now = () => new Date
     return c.json({ authenticated: false });
   });
 
-  for (const path of ['/api/data/*', '/api/files', '/api/files/*', '/api/techpack/*', '/api/ai/*']) {
+  for (const path of ['/api/data/*', '/api/files', '/api/files/*', '/api/techpack/*', '/api/ai/*', '/api/pattern/*']) {
     app.use(path, async (c, next) => {
       if (!(await isAuthenticated(c))) return c.json({ error: 'unauthorized' }, 401);
       await next();
@@ -128,7 +129,6 @@ export function createApp({ db, filesDir, password, secret, now = () => new Date
     });
   });
 
-  const parseLocale = (value: unknown): Locale => LOCALES.find((locale) => locale === value) ?? 'fr';
 
   async function techpackPdf(styleId: string, locale: Locale, version: number | null, note: string) {
     const data = collectTechpack(db, styleId);
@@ -164,6 +164,34 @@ export function createApp({ db, filesDir, password, secret, now = () => new Date
     const record = stampRecord('techpackVersion', { id: randomUUID(), styleId, number, locale, note, fileUrl: `/api/files/${name}` }, undefined, now().toISOString());
     db.put('techpackVersion', record);
     return c.json(record);
+  });
+
+  const parseLocale = (value: unknown): Locale => LOCALES.find((locale) => locale === value) ?? 'fr';
+
+  /** What the pattern of a garment pack needs: measurements, options, standard sizes. */
+  app.get('/api/pattern/design/:packId', async (c) => {
+    const design = await describeDesign(c.req.param('packId'));
+    return design ? c.json(design) : c.json({ error: 'no_design' }, 404);
+  });
+
+  /** Drafts the pattern of a style from a saved set of body measurements. Nothing is stored. */
+  app.post('/api/pattern/:styleId', async (c) => {
+    const style = db.get('style', c.req.param('styleId')) as { garmentType: string } | undefined;
+    const body = await c.req.json().catch(() => null);
+    const set = typeof body?.measurementId === 'string' ? (db.get('bodyMeasurement', body.measurementId) as { values: Record<string, number> } | undefined) : undefined;
+    if (!style || !set) return c.json({ error: 'not_found' }, 404);
+    const seam = Number(body.seamAllowance);
+    const options = typeof body.options === 'object' && body.options !== null ? (body.options as Record<string, number>) : {};
+    const result = await draftPattern(style.garmentType, {
+      // Stored lengths are tenths of a millimetre; FreeSewing works in millimetres.
+      measurements: Object.fromEntries(Object.entries(set.values).map(([name, value]) => [name, ANGLE_MEASUREMENTS.includes(name) ? value : value / 10])),
+      seamAllowance: Number.isFinite(seam) ? seam / 10 : 10,
+      options,
+      locale: parseLocale(body.locale),
+    });
+    if (result.ok) return c.json(result);
+    if (result.error === 'draft_failed') console.error('pattern draft failed:', result.details);
+    return c.json(result, result.error === 'no_design' ? 404 : result.error === 'missing_measurements' ? 422 : 500);
   });
 
   app.get('/api/ai/status', (c) => c.json({ enabled: ai !== null }));

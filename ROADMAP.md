@@ -12,7 +12,7 @@ Chaque phase livre quelque chose d'utilisable. Le détail des modules est dans `
 | 5. Coûts et prix | Moteur de calcul, scénarios | Prix de vente justifié | Fait |
 | 6. Fiche technique | PDF français / anglais, versions, contrôle de complétude | Dossier envoyable à un atelier | Fait |
 | 7. IA | Rendus, assistante, aide aux coûts | Assistante et estimations de consommation | Partiel, voir « Reste à faire » |
-| 8. Patrons | FreeSewing, export PDF | | À faire |
+| 8. Patrons | FreeSewing, export SVG, impression grandeur nature | Patron de base à ses mesures pour huit types de vêtement | Fait, voir « Reste à faire » |
 | 9. Suivi | Échantillons, catalogue, paquets de vêtements restants | | À faire |
 
 ## Reste à faire sur les phases livrées
@@ -26,6 +26,10 @@ Prévu dans `docs/MODULES.md` et pas encore construit :
 - **Vignettes de croquis** sur les cartes de modèles d'une collection.
 - **Aperçu des liens** dans le tableau d'idées (seul le nom du site s'affiche).
 - **Points de mesure repérés sur le croquis** : le tableau de mesures existe, pas encore le schéma qui situe chaque point.
+- **Patron de robe** : aucun modèle FreeSewing ne correspond ; les huit autres types ont le leur.
+- **Impression du patron en pages assemblées** (A4 ou Lettre) : le patron sort sur une seule grande feuille, à enregistrer en PDF pour un imprimeur grand format.
+- **Fenêtre d'impression du patron** : non vérifiée par le parcours automatisé, qui ne peut pas piloter la boîte d'impression du navigateur. Le téléchargement SVG, lui, est vérifié.
+- **Libellés propres à chaque patron** (« ligne de poitrine », etc.) : les consignes de coupe courantes sont en français ; les autres repères restent en anglais.
 - **Génération d'images** (croquis → rendu réaliste, variantes, motifs) : non construite. Claude ne génère pas d'images ; il faut choisir un fournisseur d'images et un budget.
 - **Essai de l'assistante avec le vrai service** : le code qui appelle l'API Claude n'a été vérifié qu'à la compilation et avec un faux modèle, faute de clé d'API sur la machine de développement. À essayer dès qu'une clé est configurée.
 - **Propositions structurées de l'assistante** (nomenclature, points de mesure, notes de construction à accepter d'un clic) : seule l'estimation des consommations l'est ; le reste passe par la conversation.

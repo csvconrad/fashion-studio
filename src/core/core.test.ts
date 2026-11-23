@@ -10,6 +10,7 @@ import { fr } from './i18n/fr.ts';
 import { glossary } from './i18n/glossary.ts';
 import { translate } from './i18n/index.ts';
 import { extractPalette, readableOn } from './palette.ts';
+import { fromStandardSize, printDocument } from './pattern.ts';
 import { parseSizes, suggestStyleCode } from './styles.ts';
 import { formatAmount, formatLength, formatMoney, formatNumber, formatPercent, parseAmount, parseLength, parseNumber } from './units.ts';
 
@@ -441,5 +442,19 @@ describe('tech pack checks', () => {
       noTolerance: 'A',
       gradingIncomplete: 'A',
     });
+  });
+});
+
+describe('pattern helpers', () => {
+  test('standard sizes become stored values: lengths in tenths of a millimetre, angles unchanged', () => {
+    expect(fromStandardSize({ chest: 1034, neck: 363.5, shoulderSlope: 13 })).toEqual({ chest: 10340, neck: 3635, shoulderSlope: 13 });
+  });
+
+  test('the print page is the size of the pattern and cannot run what the pattern contains', () => {
+    const page = printDocument('<svg><script>alert(1)</script></svg>', 1010.25, 677.75, 'FW27 <Sweat>');
+    expect(page).toContain('@page{size:1010.25mm 677.75mm;margin:0}');
+    expect(page).toContain('<title>FW27 &lt;Sweat&gt;</title>');
+    expect(page).not.toContain('<script>');
+    expect(page).toContain('<img src="data:image/svg+xml');
   });
 });

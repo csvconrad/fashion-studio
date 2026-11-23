@@ -10,6 +10,7 @@ import { CostingStep } from '../costing/CostingStep.tsx';
 import { Board } from '../ideas/Board.tsx';
 import { BomStep } from '../materials/BomStep.tsx';
 import { MeasurementsStep } from '../measurements/MeasurementsStep.tsx';
+import { PatternStep } from '../pattern/PatternStep.tsx';
 import { TechpackStep } from '../techpack/TechpackStep.tsx';
 import { StyleFields } from './StyleFields.tsx';
 import { saveStyle, type StyleValues } from './values.ts';
@@ -27,7 +28,7 @@ const STEPS = [
   { id: 'measurements', phase: null },
   { id: 'costing', phase: null },
   { id: 'techpack', phase: null },
-  { id: 'pattern', phase: 8 },
+  { id: 'pattern', phase: null },
   { id: 'tracking', phase: 9 },
 ] as const;
 
@@ -172,6 +173,7 @@ export function StylePage() {
       {step.id === 'measurements' && <MeasurementsStep key={current.id} style={current} />}
       {step.id === 'costing' && <CostingStep key={current.id} style={current} />}
       {step.id === 'techpack' && <TechpackStep key={current.id} style={current} />}
+      {step.id === 'pattern' && <PatternStep key={current.id} style={current} />}
       {step.phase !== null && <Upcoming step={step.id} phase={step.phase} />}
     </>
   );

@@ -19,6 +19,7 @@ Marque (brand)
  ├── Couleur (color)
  ├── Fournisseur (supplier)
  ├── Matière (material) ──► Fournisseur
+ ├── Mensurations (bodyMeasurement)
  └── Collection (collection)
       ├── Élément de tableau d'idées (boardItem)
       └── Modèle (style)
@@ -45,6 +46,7 @@ Marque (brand)
 | `supplier` | marque, nom, pays, contact, devise, délai en jours, notes |
 | `material` | marque, famille (tissu, fourniture, étiquette, emballage), nom, référence fournisseur, composition, grammage, laize, unité d'achat, prix, minimum, fournisseur, photo, notes |
 | `bomItem` | modèle, matière (ou vide), famille attendue, emplacement, consommation, taux de perte, coloris (ou tous), note, ordre |
+| `bodyMeasurement` | marque, nom, valeurs par nom de mesure FreeSewing (longueurs en dixièmes de millimètre, pente d'épaule en degrés) |
 | `measurement` | modèle, code, libellé, méthode, valeur à la taille de base, tolérances, écarts par taille, ordre |
 | `costScenario` | modèle, nom, quantité, coloris, façon, développement, transport, autres frais, taux de douane, taux de change, coefficients, prix public fixé à la main, ordre |
 
@@ -61,6 +63,12 @@ Un point de mesure stocke sa valeur à la taille de base et, pour chaque autre t
 La fiche n'est pas stockée : le serveur l'assemble à la demande à partir des données du modèle (`server/techpack.ts`) et la rend en PDF. `GET /api/techpack/<modèle>/preview` renvoie la fiche telle qu'elle est maintenant ; `POST /api/techpack/<modèle>` émet une version, c'est-à-dire un PDF numéroté enregistré dans `data/files/` et un enregistrement `techpackVersion` (numéro, langue, note, fichier). Les modifications ultérieures du modèle ne changent pas les versions émises.
 
 Le contrôle de complétude (`src/core/techpack.ts`) est le même dans l'interface et sur le serveur, qui refuse d'émettre une version tant qu'il reste un point bloquant.
+
+### Patrons
+
+Le patron n'est pas stocké : `POST /api/pattern/<modèle>` le trace à la demande (`server/patterns.ts`) à partir d'un jeu de mensurations enregistré, d'une valeur de couture et d'options d'aisance, et renvoie un SVG à l'échelle réelle (1 unité = 1 mm). Chaque paquet de vêtement correspond à un modèle FreeSewing : t-shirt → Teagan, sweat à capuche → Hugo, chemisier → Simon, pantalon → Charlie, jogging → Paco, jupe → Penelope, veste → Jaeger, manteau → Carlita. La robe n'en a pas.
+
+Les mensurations sont des mesures du corps, distinctes des points de mesure du vêtement fini.
 
 ### Coûts
 
@@ -106,7 +114,6 @@ garment-packs/<type>/
   bom.json         nomenclature type : emplacements, familles de matière attendues,
                    consommations indicatives
   operations.json  (à venir) opérations de confection types, pour estimer la façon
-  pattern.json     (à venir) modèle FreeSewing correspondant et options
 ```
 
 À la création d'un modèle, le paquet préremplit croquis, points de mesure et nomenclature ; tout reste modifiable ensuite.

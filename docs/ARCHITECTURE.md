@@ -116,4 +116,4 @@ Généré dans Node, donc côté serveur. Le croquis reste vectoriel (aucune ima
 Le t-shirt Teagan se génère sans erreur à partir de 14 mesures du corps en millimètres, et le patron s'élargit quand les mesures augmentent. Le code s'exécute dans Node et se compile aussi pour le navigateur (environ 400 Ko).
 
 - `@freesewing/config` et `@freesewing/plugin-transform` doivent être installés explicitement : le cœur les importe sans les déclarer.
-- Seul le t-shirt a été essayé. La correspondance de chaque paquet de vêtement avec un modèle FreeSewing reste à établir à la phase 8.
+- Phase 8 : huit modèles sont branchés et se tracent sans avertissement à une taille standard (test `server/patterns.test.ts`). FreeSewing étant du JavaScript sans types, `server/freesewing.d.ts` déclare ce que le générateur utilise. D'autres paquets `@freesewing/*` doivent être installés explicitement, car le cœur les importe sans les déclarer.

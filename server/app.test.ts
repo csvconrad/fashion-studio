@@ -373,3 +373,39 @@ describe('assistant', () => {
     expect((await ask('POST', `/api/ai/estimate/${STYLE}`)).status).toBe(422);
   });
 });
+
+describe('pattern routes', () => {
+  const SET = 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa';
+
+  test('describes a design, drafts from saved measurements converted to millimetres, and reports what is missing', async () => {
+    await call('PUT', `/api/data/brand/${BRAND}`, brand);
+    await call('PUT', `/api/data/collection/${COLLECTION}`, collection);
+    await call('PUT', `/api/data/style/${STYLE}`, style);
+    expect((await call('GET', '/api/pattern/design/dress')).status).toBe(404);
+    expect((await call('GET', '/api/pattern/design/hoodie', undefined, false)).status).toBe(401);
+
+    const design = (await (await call('GET', '/api/pattern/design/hoodie')).json()) as {
+      design: string; measurements: string[]; standardSizes: { name: string; values: Record<string, number> }[];
+    };
+    expect(design.design).toBe('Hugo');
+    const standard = design.standardSizes.find((size) => size.name === '38')!.values;
+    const values = Object.fromEntries(Object.entries(standard).map(([name, value]) => [name, name === 'shoulderSlope' ? value : value * 10]));
+
+    await call('PUT', `/api/data/bodyMeasurement/${SET}`, { brandId: BRAND, name: 'Mannequin 38', values });
+    const drafted = await call('POST', `/api/pattern/${STYLE}`, { measurementId: SET, seamAllowance: 100, options: {}, locale: 'fr' });
+    expect(drafted.status).toBe(200);
+    const pattern = (await drafted.json()) as { svg: string; width: number; warnings: string[] };
+    expect(pattern.warnings).toEqual([]);
+    expect(pattern.svg).toContain('Couper');
+    // A hoodie for a 103 cm chest is about a metre wide on the sheet, not ten metres or ten centimetres.
+    expect(pattern.width).toBeGreaterThan(700);
+    expect(pattern.width).toBeLessThan(1500);
+
+    const partial = Object.fromEntries(Object.entries(values).filter(([name]) => name !== 'chest'));
+    await call('PUT', `/api/data/bodyMeasurement/${SET}`, { brandId: BRAND, name: 'Mannequin 38', values: partial });
+    const incomplete = await call('POST', `/api/pattern/${STYLE}`, { measurementId: SET, seamAllowance: 100, options: {} });
+    expect(incomplete.status).toBe(422);
+    expect(await incomplete.json()).toMatchObject({ error: 'missing_measurements', missing: ['chest'] });
+    expect((await call('POST', `/api/pattern/${STYLE}`, { measurementId: BRAND })).status).toBe(404);
+  }, 20_000);
+});
