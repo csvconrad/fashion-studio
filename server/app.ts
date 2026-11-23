@@ -7,7 +7,8 @@ import { deleteCookie, getSignedCookie, setSignedCookie } from 'hono/cookie';
 import { ZodError } from 'zod';
 import { entities, isCollectionName, isFilterKey, LOCALES, requiredRefs, stampRecord, type Filter, type Locale } from '../shared/schema.ts';
 import { chatRequestSchema } from '../shared/ai.ts';
-import { checkTechpack } from '../src/core/techpack.ts';
+import { describeChange } from '../src/core/i18n/translate.ts';
+import { checkTechpack, diffSnapshots, snapshotTechpack, type Snapshot } from '../src/core/techpack.ts';
 import { assistantSystemPrompt, describeStyle, estimateSystemPrompt } from './ai-context.ts';
 import { AiRefusal, type Ai } from './ai.ts';
 import { packInfo } from './packs.ts';
@@ -130,11 +131,15 @@ export function createApp({ db, filesDir, password, secret, now = () => new Date
   });
 
 
-  async function techpackPdf(styleId: string, locale: Locale, version: number | null, note: string) {
+  async function techpackPdf(styleId: string, locale: Locale, version: number | null, note: string, previous?: { number: number; snapshot?: Snapshot }) {
     const data = collectTechpack(db, styleId, filesDir);
     if (!data) return null;
-    const document = buildTechpack(data, { locale, version, note, date: now(), pack: packInfo(data.style.garmentType, packsDir), filesDir });
-    return { data, pdf: await renderPdf(document, filesDir) };
+    const snapshot = snapshotTechpack(data);
+    const changes = previous?.snapshot
+      ? { since: previous.number, lines: diffSnapshots(previous.snapshot, snapshot).map((change) => describeChange(locale, change)) }
+      : undefined;
+    const document = buildTechpack(data, { locale, version, note, date: now(), pack: packInfo(data.style.garmentType, packsDir), filesDir, changes });
+    return { data, snapshot, pdf: await renderPdf(document, filesDir) };
   }
 
   /** The tech pack as it stands, without issuing a version. */
@@ -152,16 +157,17 @@ export function createApp({ db, filesDir, password, secret, now = () => new Date
     if (!data) return c.json({ error: 'not_found' }, 404);
     if (checkTechpack(data).some((issue) => issue.blocking)) return c.json({ error: 'incomplete' }, 409);
 
-    const versions = db.list('techpackVersion', { key: 'styleId', value: styleId }) as { number: number }[];
-    const number = Math.max(0, ...versions.map((version) => version.number)) + 1;
+    const versions = db.list('techpackVersion', { key: 'styleId', value: styleId }) as { number: number; snapshot?: Snapshot }[];
+    const previous = versions.reduce<(typeof versions)[number] | undefined>((last, version) => (!last || version.number > last.number ? version : last), undefined);
+    const number = (previous?.number ?? 0) + 1;
     const locale = parseLocale(body?.locale);
     const note = typeof body?.note === 'string' ? body.note.slice(0, 500) : '';
-    const result = await techpackPdf(styleId, locale, number, note);
+    const result = await techpackPdf(styleId, locale, number, note, previous);
     if (!result) return c.json({ error: 'not_found' }, 404);
 
     const name = `${randomUUID()}.pdf`;
     await writeFile(join(filesDir, name), result.pdf);
-    const record = stampRecord('techpackVersion', { id: randomUUID(), styleId, number, locale, note, fileUrl: `/api/files/${name}` }, undefined, now().toISOString());
+    const record = stampRecord('techpackVersion', { id: randomUUID(), styleId, number, locale, note, fileUrl: `/api/files/${name}`, snapshot: result.snapshot }, undefined, now().toISOString());
     db.put('techpackVersion', record);
     return c.json(record);
   });

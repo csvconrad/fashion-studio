@@ -271,6 +271,8 @@ export const costScenarioSchema = z.object({
   order: z.number().int(),
 });
 
+export const TECHPACK_SECTIONS = ['style', 'sketch', 'colorways', 'materials', 'measurements'] as const;
+
 /** A tech pack issued for a style: a numbered PDF that later edits of the style do not change. */
 export const techpackVersionSchema = z.object({
   ...record,
@@ -279,6 +281,13 @@ export const techpackVersionSchema = z.object({
   locale: z.enum(LOCALES),
   note: z.string().max(500),
   fileUrl,
+  /**
+   * What the tech pack contained when it was issued, entry by entry, to tell what changed
+   * in the next version. Absent on versions issued before this existed.
+   */
+  snapshot: z
+    .record(z.string().max(80), z.object({ section: z.enum(TECHPACK_SECTIONS), label: z.string().max(200), value: z.string().max(4000) }))
+    .optional(),
 });
 
 /**

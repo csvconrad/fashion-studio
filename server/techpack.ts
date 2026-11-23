@@ -53,6 +53,8 @@ export type TechpackOptions = {
   pack: PackInfo | null;
   /** Where uploaded artwork is stored. */
   filesDir: string;
+  /** What changed since the previous version, already worded; printed on the cover when not empty. */
+  changes?: { since: number; lines: string[] };
 };
 
 const PAGE_WIDTH = 612 - 80;
@@ -126,6 +128,9 @@ export function buildTechpack(data: TechpackData, options: TechpackOptions): Rec
       margin: [0, 0, 0, 20],
     },
   );
+  if (options.changes && options.changes.lines.length > 0) {
+    content.push({ text: t('techpack.changesSince', { n: options.changes.since }), style: 'h3' }, { ul: options.changes.lines, style: 'table', margin: [0, 0, 0, 14] });
+  }
   if (views.length > 0) content.push(pair(views.map((sketch) => figure(technicalDrawing(sketch.svg), 200, viewTitle(sketch)))));
 
   // 2. Technical sketches

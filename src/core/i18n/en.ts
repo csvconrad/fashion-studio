@@ -552,6 +552,12 @@ export const en: Record<MessageKey, string> = {
   'colorways.addMotif': 'Import a motif',
   'colorways.deleteMotif': 'Delete the motif {name}',
   'colorways.motifHelp': 'A PNG or JPEG image designed to repeat edge to edge. The zone colour shows under transparent areas.',
+  'techpack.change.added': '{section} — added: {label}',
+  'techpack.change.removed': '{section} — removed: {label}',
+  'techpack.change.changed': '{section} — changed: {label}',
+  'techpack.changesSince': 'Changes since version {n}',
+  'techpack.noChanges': 'No change since version {n}.',
+  'techpack.pending': 'Since the last issued version',
 
   'glossary.title': 'Glossary',
   'glossary.intro': 'The vocabulary of the trade. The French term is the one used in the French interface.',

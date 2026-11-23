@@ -18,3 +18,22 @@ export function translate(locale: Locale, key: MessageKey, vars: Record<string, 
 export function isMessageKey(key: string): key is MessageKey {
   return Object.hasOwn(fr, key);
 }
+
+const STYLE_FIELDS: Record<string, MessageKey> = {
+  name: 'style.name',
+  sizes: 'style.sizeRange',
+  description: 'style.description',
+  quality: 'style.qualityNotes',
+};
+const VIEWS: Record<string, MessageKey> = { front: 'sketch.view.front', back: 'sketch.view.back', detail: 'sketch.view.detail' };
+
+/** One line of a tech pack change log, e.g. "Nomenclature — modifié : Corps et manches". */
+export function describeChange(
+  locale: Locale,
+  change: { section: 'style' | 'sketch' | 'colorways' | 'materials' | 'measurements'; kind: 'added' | 'removed' | 'changed'; label: string },
+): string {
+  const section = translate(locale, change.section === 'style' ? 'step.overview' : (`step.${change.section}` as MessageKey));
+  const known = change.section === 'style' ? STYLE_FIELDS[change.label] : change.section === 'sketch' ? VIEWS[change.label] : undefined;
+  const label = known ? translate(locale, known) : change.label;
+  return translate(locale, `techpack.change.${change.kind}`, { section, label });
+}

@@ -297,6 +297,15 @@ describe('tech pack', () => {
     const first = (await (await call('POST', `/api/techpack/${STYLE}`, { locale: 'fr', note: 'Premier envoi' })).json()) as { number: number; fileUrl: string; id: string };
     const second = (await (await call('POST', `/api/techpack/${STYLE}`, { locale: 'en' })).json()) as { number: number; locale: string };
     expect([first.number, second.number, second.locale]).toEqual([1, 2, 'en']);
+
+    // The third version records what changed since the second.
+    await call('PUT', `/api/data/bomItem/${uuid(6)}`, { styleId: STYLE, materialId: uuid(5), kind: 'fabric', placement: 'Corps et manches', consumption: 2.1, waste: 0.08, colorwayId: null, note: '', order: 0 });
+    const third = (await (await call('POST', `/api/techpack/${STYLE}`, { locale: 'fr' })).json()) as { id: string; snapshot: Record<string, { value: string }> };
+    expect(third.snapshot[`materials.${uuid(6)}`].value).toContain('2.1');
+    const stored = (await (await call('GET', `/api/data/techpackVersion?styleId=${STYLE}`)).json()) as { number: number; snapshot: Record<string, { value: string }> }[];
+    const changed = Object.keys(third.snapshot).filter((key) => stored.find((version) => version.number === 2)!.snapshot[key]?.value !== third.snapshot[key].value);
+    expect(changed).toEqual([`materials.${uuid(6)}`]);
+    await call('DELETE', `/api/data/techpackVersion/${third.id}`);
     const file = await call('GET', first.fileUrl);
     expect(file.headers.get('content-type')).toBe('application/pdf');
     expect(readdirSync(filesDir)).toHaveLength(2);

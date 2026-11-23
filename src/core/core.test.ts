@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { computeCost, lineCost, lineQuantity, marginForMultiplier, multiplierForMargin, type CostInput } from './costing.ts';
 import { gradedValue, ungradedSizes, uniformGrades, uniformStep } from './grading.ts';
 import { applyColorway, constructionDrawing, resolveFills, technicalDrawing, withDimensions, withMarkers, zoneIdFromLabel } from './colorway.ts';
-import { checkTechpack, type TechpackData } from './techpack.ts';
+import { checkTechpack, diffSnapshots, snapshotTechpack, type TechpackData } from './techpack.ts';
+import { describeChange } from './i18n/translate.ts';
 import { memoryStore } from './data/store.ts';
 import { garmentPacks, garmentLabel, loadFlat, packBom, packComponents, packMeasurements, zoneLabel } from './garments/index.ts';
 import { en } from './i18n/en.ts';
@@ -445,6 +446,33 @@ describe('tech pack checks', () => {
 
   test('a complete style has no issue', () => {
     expect(checkTechpack(complete)).toEqual([]);
+  });
+
+  test('the change log names what was added, removed or changed between two versions, and nothing else', () => {
+    const before = snapshotTechpack(complete);
+    expect(diffSnapshots(before, snapshotTechpack(structuredClone(complete)))).toEqual([]);
+
+    const after = snapshotTechpack({
+      ...complete,
+      style: { ...complete.style, sizeRange: ['S', 'M', 'L', 'XL'] },
+      sketches: [{ ...complete.sketches[0], svg: complete.sketches[0].svg.replace('M0 0Z', 'M0 0L5 5Z') }, complete.sketches[1]],
+      bom: [{ ...complete.bom[0], consumption: 1.9 }],
+      materials: [{ ...complete.materials[0], price: { amount: 9999, currency: 'CAD' } }],
+      measurements: [...complete.measurements, { ...complete.measurements[0], id: id(5), code: 'B', label: 'Longueur' }],
+    });
+    const lines = diffSnapshots(before, after).map((change) => describeChange('fr', change));
+    expect(lines).toEqual([
+      'Résumé — modifié : Gamme de tailles',
+      'Croquis — modifié : Face',
+      'Matières — modifié : Corps',
+      'Matières — retiré : Étiquette',
+      // Adding a size changes the graded values printed for the existing point too.
+      'Mesures — modifié : A Poitrine',
+      'Mesures — ajouté : B Longueur',
+    ]);
+    // A price change alone is not a tech pack change: prices are never printed.
+    expect(diffSnapshots(before, snapshotTechpack({ ...complete, materials: [{ ...complete.materials[0], price: { amount: 1, currency: 'CAD' } }] }))).toEqual([]);
+    expect(describeChange('en', { section: 'colorways', kind: 'added', label: 'Navy' })).toBe('Colorways — added: Navy');
   });
 
   test('an empty style is blocked on sketches, materials and measurements', () => {

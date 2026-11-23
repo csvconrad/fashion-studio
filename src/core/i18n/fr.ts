@@ -552,6 +552,12 @@ export const fr = {
   'colorways.addMotif': 'Importer un motif',
   'colorways.deleteMotif': 'Supprimer le motif {name}',
   'colorways.motifHelp': 'Une image PNG ou JPEG conçue pour se répéter bord à bord. La couleur de la zone apparaît sous les parties transparentes.',
+  'techpack.change.added': '{section} — ajouté : {label}',
+  'techpack.change.removed': '{section} — retiré : {label}',
+  'techpack.change.changed': '{section} — modifié : {label}',
+  'techpack.changesSince': 'Changements depuis la version {n}',
+  'techpack.noChanges': 'Aucun changement depuis la version {n}.',
+  'techpack.pending': 'Depuis la dernière version émise',
 
   'glossary.title': 'Glossaire',
   'glossary.intro':

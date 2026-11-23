@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LOCALES, type Locale } from '../../../shared/schema.ts';
 import { deleteRecord, issueTechpack, useRecord, useRecords, type Entity } from '../../core/data/index.ts';
-import { useLocale, useT } from '../../core/i18n/index.ts';
-import { checkTechpack } from '../../core/techpack.ts';
+import { describeChange, useLocale, useT } from '../../core/i18n/index.ts';
+import { checkTechpack, diffSnapshots, snapshotTechpack } from '../../core/techpack.ts';
 import { Button, Notice, QueryState, Term, inputClass } from '../../ui/index.tsx';
 import { useBrand } from '../brand/context.ts';
 
@@ -31,7 +31,7 @@ export function TechpackStep({ style }: { style: Entity<'style'> }) {
     return <QueryState loading failed={collection.failed || queries.some((query) => query.failed)} />;
   }
 
-  const issues = checkTechpack({
+  const data = {
     brand,
     collection: collection.data,
     style,
@@ -42,11 +42,18 @@ export function TechpackStep({ style }: { style: Entity<'style'> }) {
     materials: materials.data!,
     suppliers: suppliers.data!,
     measurements: measurements.data!,
-  });
+  };
+  const issues = checkTechpack(data);
   const blocking = issues.filter((issue) => issue.blocking);
   const warnings = issues.filter((issue) => !issue.blocking);
   const issued = [...versions.data!].sort((a, b) => b.number - a.number);
   const nextNumber = (issued[0]?.number ?? 0) + 1;
+  // What the next version would change, and what each issued version changed from the one before.
+  const pending = issued[0]?.snapshot ? diffSnapshots(issued[0].snapshot, snapshotTechpack(data)) : null;
+  const changesOf = (index: number) => {
+    const [version, previous] = [issued[index], issued[index + 1]];
+    return version.snapshot && previous?.snapshot ? { since: previous.number, list: diffSnapshots(previous.snapshot, version.snapshot) } : null;
+  };
   const date = new Intl.DateTimeFormat(uiLocale === 'fr' ? 'fr-CA' : 'en-CA', { dateStyle: 'long', timeStyle: 'short' });
 
   async function issue() {
@@ -130,6 +137,20 @@ export function TechpackStep({ style }: { style: Entity<'style'> }) {
           </Button>
           {blocking.length > 0 && <span className="text-xs text-stone-500">{t('techpack.blockedHelp')}</span>}
         </div>
+        {pending && (
+          <div data-testid="pending-changes" className="rounded-md bg-stone-100 p-3 text-sm">
+            <div className="mb-1 text-xs uppercase tracking-wider text-stone-500">{t('techpack.pending')}</div>
+            {pending.length === 0 ? (
+              <p className="text-stone-600">{t('techpack.noChanges', { n: issued[0].number })}</p>
+            ) : (
+              <ul className="list-disc pl-5">
+                {pending.map((change, index) => (
+                  <li key={index}>{describeChange(uiLocale, change)}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
         <p className="text-xs text-stone-500">{t('techpack.issueHelp')}</p>
         {state === 'error' && <Notice tone="error">{t('techpack.error')}</Notice>}
       </section>
@@ -138,8 +159,8 @@ export function TechpackStep({ style }: { style: Entity<'style'> }) {
         <h2 className="mb-3 font-medium">{t('techpack.versions')}</h2>
         {issued.length === 0 && <p className="text-sm text-stone-500">{t('techpack.noVersions')}</p>}
         <ul className="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white empty:hidden">
-          {issued.map((version) => (
-            <li key={version.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+          {issued.map((version, index) => (
+            <li key={version.id} data-testid="version" className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
               <a href={version.fileUrl} target="_blank" rel="noreferrer" className="font-medium underline">
                 {t('tp.version', { n: version.number })}
               </a>
@@ -157,6 +178,18 @@ export function TechpackStep({ style }: { style: Entity<'style'> }) {
               >
                 ✕
               </button>
+              {changesOf(index) && (
+                <details className="w-full text-xs text-stone-600">
+                  <summary className="cursor-pointer">
+                    {t('techpack.changesSince', { n: changesOf(index)!.since })} ({changesOf(index)!.list.length})
+                  </summary>
+                  <ul className="mt-1 list-disc pl-5">
+                    {changesOf(index)!.list.map((change, at) => (
+                      <li key={at}>{describeChange(uiLocale, change)}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </li>
           ))}
         </ul>

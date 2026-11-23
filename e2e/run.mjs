@@ -601,8 +601,23 @@ try {
   await page.getByLabel('Langue de la fiche').selectOption('en');
   await page.getByRole('button', { name: 'Émettre la version 2' }).click();
   await page.getByRole('link', { name: 'Version 2' }).waitFor();
+  await page.getByText('Aucun changement depuis la version 2.').waitFor();
+  // A change made after issuing shows up as pending, then in the next version's change log.
+  await page.goto(`${BASE}/styles/${styleId}/overview`);
+  await page.getByLabel('Exigences de qualité').fill('Lavage à 30 °C sans boulochage.');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await page.getByRole('status').getByText('Enregistré').waitFor();
+  await page.goto(`${BASE}/styles/${styleId}/techpack`);
+  await page.getByTestId('pending-changes').getByText('Résumé — modifié : Exigences de qualité').waitFor();
+  await page.getByRole('button', { name: 'Émettre la version 3' }).click();
+  await page.getByRole('link', { name: 'Version 3' }).waitFor();
+  await page.getByTestId('version').first().getByText('Changements depuis la version 2 (1)').click();
+  await page.getByTestId('version').first().getByText('Résumé — modifié : Exigences de qualité').waitFor();
+  await page.getByRole('button', { name: 'Supprimer la version 3' }).click();
+  await page.getByRole('link', { name: 'Version 3' }).waitFor({ state: 'detached' });
   const issuedVersions = await records(`techpackVersion?styleId=${styleId}`);
   assert.deepEqual(issuedVersions.map((v) => [v.number, v.locale, v.note]), [[1, 'fr', 'Premier envoi à l’atelier'], [2, 'en', '']]);
+  await page.getByLabel('Langue de la fiche').selectOption('en');
   const englishPdf = await pdfOf(issuedVersions[1].fileUrl);
   if (shots) writeFileSync(join(shots, 'techpack-en.pdf'), englishPdf);
   await shot('04i-techpack');

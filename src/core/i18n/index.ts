@@ -4,7 +4,7 @@ import { LOCALES, type Locale } from '../../../shared/schema.ts';
 import { translate, type Translate } from './translate.ts';
 
 export type { MessageKey } from './fr.ts';
-export { isMessageKey, translate, type Translate } from './translate.ts';
+export { describeChange, isMessageKey, translate, type Translate } from './translate.ts';
 
 const STORAGE_KEY = 'atelier.locale';
 
