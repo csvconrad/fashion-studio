@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { deleteRecord, patchRecord, saveRecord, uploadFile, useRecords, type Entity } from '../../core/data/index.ts';
+import { deleteRecord, linkPreview, patchRecord, saveRecord, uploadFile, useRecords, type Entity } from '../../core/data/index.ts';
 import { prepareImage, samplePixels } from '../../core/images.ts';
 import { useT } from '../../core/i18n/index.ts';
 import { extractPalette, readableOn } from '../../core/palette.ts';
@@ -59,10 +59,13 @@ function ItemBody({ item, onSave }: { item: Item; onSave: (patch: Partial<Draft>
         target="_blank"
         rel="noopener noreferrer"
         draggable={false}
-        className="flex h-full w-full flex-col justify-center rounded-md border border-stone-300 bg-white p-3 text-sm hover:border-stone-900"
+        className="flex h-full w-full flex-col overflow-hidden rounded-md border border-stone-300 bg-white text-sm hover:border-stone-900"
       >
-        <span className="text-xs uppercase tracking-wider text-stone-500">{t('ideas.link')}</span>
-        <span className="truncate font-medium underline">{hostOf(item.content)}</span>
+        {item.preview && <img src={item.preview} alt="" draggable={false} className="min-h-0 w-full flex-1 object-cover" />}
+        <span className="flex shrink-0 flex-col justify-center p-3">
+          <span className="text-xs uppercase tracking-wider text-stone-500">{hostOf(item.content)}</span>
+          <span className="truncate font-medium underline">{item.label || hostOf(item.content)}</span>
+        </span>
       </a>
     );
   }
@@ -115,6 +118,20 @@ export function Board({ ownerId }: { ownerId: string }) {
     return save({ id, ownerId, kind, content, label, x: Math.round(at.x), y: Math.round(at.y), w: size.w, h: size.h, z });
   }
 
+  /** Adds a link, then completes it with the page's own title and image when it offers them. */
+  async function addLink(url: string) {
+    const id = crypto.randomUUID();
+    setSelectedId(id);
+    const spot = nextSpot();
+    await save({ id, ownerId, kind: 'link', content: url, label: '', x: Math.round(spot.x), y: Math.round(spot.y), w: 220, h: 80, z: topZ + 1 });
+    const preview = await linkPreview(url);
+    if (!preview.title && !preview.imageUrl) return;
+    await patchRecord('boardItem', id, (current) => ({
+      label: current.label || preview.title,
+      ...(preview.imageUrl ? { preview: preview.imageUrl, h: 220 } : {}),
+    })).catch(() => undefined);
+  }
+
   async function addImages(files: Iterable<File>, at?: { x: number; y: number }) {
     setBusy(true);
     setError(null);
@@ -147,7 +164,7 @@ export function Board({ ownerId }: { ownerId: string }) {
       const files = [...(event.clipboardData?.files ?? [])].filter((file) => file.type.startsWith('image/'));
       const text = event.clipboardData?.getData('text/plain').trim() ?? '';
       if (files.length > 0) void addImages(files);
-      else if (isHttpUrl(text)) void add('link', text, { w: 220, h: 80 });
+      else if (isHttpUrl(text)) void addLink(text);
       else if (text) void add('note', text.slice(0, 4000), { w: 220, h: 160 });
       else return;
       event.preventDefault();
@@ -300,7 +317,7 @@ export function Board({ ownerId }: { ownerId: string }) {
           onSubmit={(e) => {
             e.preventDefault();
             if (!isHttpUrl(linkDraft)) return;
-            void add('link', linkDraft.trim(), { w: 220, h: 80 });
+            void addLink(linkDraft.trim());
             setLinkDraft(null);
           }}
         >

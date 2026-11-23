@@ -93,6 +93,8 @@ export const boardItemSchema = z.object({
   w: z.number().min(20).max(4000),
   h: z.number().min(20).max(4000),
   z: z.number().int(),
+  /** For a link: the preview image of the page, stored on the server. */
+  preview: fileUrl.optional(),
 });
 
 /** An image of the brand that repeats as a pattern: a print drawn by the designer. */

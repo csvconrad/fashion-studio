@@ -465,3 +465,22 @@ describe('pattern routes', () => {
     expect((await call('POST', `/api/pattern/${STYLE}`, { measurementId: BRAND })).status).toBe(404);
   }, 20_000);
 });
+
+describe('link preview route', () => {
+  test('returns the title and a stored copy of the image, or nothing when the page gives none', async () => {
+    const withPreview = createApp({
+      db, filesDir, password: 'secret-pw', secret: 'test-secret',
+      linkPreview: async (url) => (url.includes('empty') ? null : { title: 'Molleton', image: { bytes: Buffer.from('IMG'), extension: 'jpg' } }),
+    });
+    const post = (body: unknown, auth = true) =>
+      withPreview.request('/api/link-preview', { method: 'POST', headers: { 'content-type': 'application/json', ...(auth ? { cookie } : {}) }, body: JSON.stringify(body) });
+    expect((await post({ url: 'https://a.example/' }, false)).status).toBe(401);
+    expect((await post({ url: 42 })).status).toBe(400);
+    expect(await (await post({ url: 'https://a.example/empty' })).json()).toEqual({ title: '', imageUrl: null });
+
+    const preview = (await (await post({ url: 'https://a.example/molleton' })).json()) as { title: string; imageUrl: string };
+    expect(preview.title).toBe('Molleton');
+    expect(preview.imageUrl).toMatch(/^\/api\/files\/[\w-]+\.jpg$/);
+    expect(readdirSync(filesDir)).toEqual([preview.imageUrl.split('/').pop()]);
+  });
+});

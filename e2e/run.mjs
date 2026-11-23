@@ -131,6 +131,11 @@ try {
   await page.getByText('Glissez des images ici').waitFor();
   await page.getByRole('button', { name: 'Note', exact: true }).click();
   await page.getByLabel('Note', { exact: true }).fill('Molleton gratté, esprit années 90');
+  // A link to a private address is added as it is: the server refuses to fetch a preview from its own network.
+  await page.getByRole('button', { name: 'Lien', exact: true }).click();
+  await page.getByLabel('Adresse du lien').fill(`${BASE}/styles`);
+  await page.getByRole('button', { name: 'Créer', exact: true }).click();
+  await page.locator('[data-kind=link]').getByText('localhost').first().waitFor();
   await page.getByRole('button', { name: 'Couleur', exact: true }).click();
   await page.locator('[data-kind=color]').waitFor();
   const png = await page.evaluate(() => {

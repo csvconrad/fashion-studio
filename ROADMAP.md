@@ -21,8 +21,8 @@ Les neuf phases prévues sont construites. Ce qui manque encore par rapport à l
 
 Prévu dans `docs/MODULES.md` et pas encore construit :
 
-- **Aperçu des liens** dans le tableau d'idées (seul le nom du site s'affiche).
 - **Patron de robe** : aucun modèle FreeSewing ne correspond ; les huit autres types ont le leur.
+- **Aperçu des liens sur un vrai site** : la récupération du titre et de l'image est testée avec des pages simulées, pas contre un site réel.
 - **Boîte d'impression du navigateur** : les pages à imprimer (patron, catalogue) sont vérifiées, pas le dialogue d'impression lui-même, qu'un test ne peut pas piloter.
 - **Génération d'images** (croquis → rendu réaliste, variantes, motifs) : non construite. Claude ne génère pas d'images ; il faut choisir un fournisseur d'images et un budget.
 - **Essai de l'assistante avec le vrai service** : le code qui appelle l'API Claude n'a été vérifié qu'à la compilation et avec un faux modèle, faute de clé d'API sur la machine de développement. À essayer dès qu'une clé est configurée.

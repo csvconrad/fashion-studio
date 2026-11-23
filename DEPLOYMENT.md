@@ -31,6 +31,10 @@ npm start
 
 Sans `ANTHROPIC_API_KEY`, l'application fonctionne entièrement ; seuls l'assistante et le bouton d'estimation sont désactivés. Les appels sont facturés à l'usage sur votre compte Anthropic.
 
+### Requêtes sortantes
+
+Le serveur ne contacte l'extérieur que dans deux cas : l'API Claude, si l'assistante est activée, et la page d'un lien ajouté à un tableau d'idées, pour en lire le titre et l'image d'aperçu. Dans ce second cas il n'envoie rien d'autre que la requête, ne suit que des adresses publiques (jamais `localhost` ni le réseau local) et limite la taille de ce qu'il télécharge.
+
 ### Ce que l'assistante envoie
 
 À chaque question, le serveur envoie à l'API Claude une description en texte du modèle ouvert : nom, code, type de vêtement, tailles, description, exigences de qualité, nomenclature (matières, compositions, consommations), tableau de mesures, coloris et résultat des vérifications, ainsi que le nom de la marque. Il n'envoie ni les croquis, ni les images, ni les prix, ni les fournisseurs, ni les coordonnées.

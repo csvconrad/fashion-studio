@@ -11,6 +11,7 @@ import { describeChange } from '../src/core/i18n/translate.ts';
 import { checkTechpack, diffSnapshots, snapshotTechpack, type Snapshot } from '../src/core/techpack.ts';
 import { assistantSystemPrompt, describeStyle, estimateSystemPrompt, suggestionSystemPrompt } from './ai-context.ts';
 import { AiRefusal, type Ai } from './ai.ts';
+import { fetchLinkPreview, type LinkPreview } from './link-preview.ts';
 import { packInfo } from './packs.ts';
 import { ANGLE_MEASUREMENTS, describeDesign, draftPattern } from './patterns.ts';
 import { buildTechpack, collectTechpack, renderPdf } from './techpack.ts';
@@ -41,6 +42,8 @@ export type AppOptions = {
   packsDir?: string;
   /** The AI assistant; null when it is not configured. */
   ai?: Ai | null;
+  /** Fetches the title and image of a web page; replaceable in tests. */
+  linkPreview?: (url: string) => Promise<LinkPreview | null>;
 };
 
 const fileNames = (json: string) => new Set([...json.matchAll(FILE_URL)].map((match) => match[1]));
@@ -49,7 +52,7 @@ function digest(value: string): Buffer {
   return createHash('sha256').update(value).digest();
 }
 
-export function createApp({ db, filesDir, password, secret, now = () => new Date(), packsDir, ai = null }: AppOptions) {
+export function createApp({ db, filesDir, password, secret, now = () => new Date(), packsDir, ai = null, linkPreview = fetchLinkPreview }: AppOptions) {
   const app = new Hono();
   // Tied to the password so that changing it ends existing sessions.
   const sessionValue = digest(`session:${password}`).toString('hex');
@@ -88,7 +91,7 @@ export function createApp({ db, filesDir, password, secret, now = () => new Date
     return c.json({ authenticated: false });
   });
 
-  for (const path of ['/api/data/*', '/api/files', '/api/files/*', '/api/techpack/*', '/api/ai/*', '/api/pattern/*']) {
+  for (const path of ['/api/data/*', '/api/files', '/api/files/*', '/api/techpack/*', '/api/ai/*', '/api/pattern/*', '/api/link-preview']) {
     app.use(path, async (c, next) => {
       if (!(await isAuthenticated(c))) return c.json({ error: 'unauthorized' }, 401);
       await next();
@@ -198,6 +201,21 @@ export function createApp({ db, filesDir, password, secret, now = () => new Date
     if (result.ok) return c.json(result);
     if (result.error === 'draft_failed') console.error('pattern draft failed:', result.details);
     return c.json(result, result.error === 'no_design' ? 404 : result.error === 'missing_measurements' ? 422 : 500);
+  });
+
+  /** Title and preview image of a link added to an ideas board. The image is copied to the server. */
+  app.post('/api/link-preview', async (c) => {
+    const body = await c.req.json().catch(() => null);
+    if (typeof body?.url !== 'string' || body.url.length > 2000) return c.json({ error: 'invalid_body' }, 400);
+    const preview = await linkPreview(body.url).catch(() => null);
+    if (!preview) return c.json({ title: '', imageUrl: null });
+    let imageUrl: string | null = null;
+    if (preview.image) {
+      const name = `${randomUUID()}.${preview.image.extension}`;
+      await writeFile(join(filesDir, name), preview.image.bytes);
+      imageUrl = `/api/files/${name}`;
+    }
+    return c.json({ title: preview.title, imageUrl });
   });
 
   app.get('/api/ai/status', (c) => c.json({ enabled: ai !== null }));
