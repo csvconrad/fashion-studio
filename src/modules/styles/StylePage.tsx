@@ -5,6 +5,7 @@ import { garmentLabel } from '../../core/garments/index.ts';
 import { useLocale, useT } from '../../core/i18n/index.ts';
 import { Button, Notice, PageHeader, QueryState } from '../../ui/index.tsx';
 import { ColorwaysStep } from '../colorways/ColorwaysStep.tsx';
+import { CostingStep } from '../costing/CostingStep.tsx';
 import { Board } from '../ideas/Board.tsx';
 import { BomStep } from '../materials/BomStep.tsx';
 import { MeasurementsStep } from '../measurements/MeasurementsStep.tsx';
@@ -22,7 +23,7 @@ const STEPS = [
   { id: 'colorways', phase: null },
   { id: 'materials', phase: null },
   { id: 'measurements', phase: null },
-  { id: 'costing', phase: 5 },
+  { id: 'costing', phase: null },
   { id: 'techpack', phase: 6 },
   { id: 'pattern', phase: 8 },
   { id: 'tracking', phase: 9 },
@@ -157,6 +158,7 @@ export function StylePage() {
       {step.id === 'colorways' && <ColorwaysStep key={current.id} style={current} />}
       {step.id === 'materials' && <BomStep key={current.id} style={current} />}
       {step.id === 'measurements' && <MeasurementsStep key={current.id} style={current} />}
+      {step.id === 'costing' && <CostingStep key={current.id} style={current} />}
       {step.phase !== null && <Upcoming step={step.id} phase={step.phase} />}
     </>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { lineCost, lineQuantity } from './costing.ts';
+import { computeCost, lineCost, lineQuantity, marginForMultiplier, multiplierForMargin, type CostInput } from './costing.ts';
 import { gradedValue, ungradedSizes, uniformGrades, uniformStep } from './grading.ts';
 import { applyColorway, resolveFills, technicalDrawing, zoneIdFromLabel } from './colorway.ts';
 import { memoryStore } from './data/store.ts';
@@ -293,5 +293,82 @@ describe('garment pack starting points', () => {
     }
     expect(packMeasurements('gone')).toEqual([]);
     expect(packBom('gone')).toEqual([]);
+  });
+});
+
+describe('costing (docs/COUTS.md)', () => {
+  const cad = (amount: number) => ({ amount, currency: 'CAD' as const });
+  const sundries = { kind: 'trim' as const, consumption: 1, waste: 0, price: cad(270) };
+  const local: CostInput = {
+    currency: 'CAD',
+    rates: {},
+    lines: [{ kind: 'fabric', consumption: 1.2, waste: 0.05, price: cad(900) }, sundries],
+    quantity: 100,
+    cmt: cad(800),
+    development: cad(30000),
+    freightPerPiece: cad(0),
+    otherPerPiece: cad(0),
+    dutyRate: 0,
+    wholesaleMultiplier: 2,
+    retailMultiplier: 2,
+    retailOverride: null,
+    taxRate: 0.14975,
+  };
+
+  test('example 1: t-shirt made locally, 100 pieces', () => {
+    const cost = computeCost(local);
+    expect(cost.materials.fabric).toBeCloseTo(1134, 8);
+    expect(cost.developmentPerPiece).toBe(300);
+    expect(cost.costOfGoods).toBeCloseTo(2504, 8);
+    expect(cost.landedCost).toBeCloseTo(2504, 8);
+    expect(cost.wholesalePrice).toBeCloseTo(5008, 8);
+    expect(cost.retailPrice).toBeCloseTo(10016, 8);
+    expect(Math.round(cost.retailPriceWithTax)).toBe(11516);
+    expect(cost.wholesaleMargin).toBeCloseTo(0.5, 10);
+    expect(cost.directMargin).toBeCloseTo(0.75, 10);
+    expect(cost.orderCost).toBeCloseTo(250400, 6);
+    expect(cost.missingRates).toEqual([]);
+  });
+
+  test('example 2: same t-shirt, 500 pieces abroad', () => {
+    const cost = computeCost({
+      ...local,
+      rates: { USD: 1.4 },
+      lines: [{ kind: 'fabric', consumption: 1.2, waste: 0.05, price: { amount: 400, currency: 'USD' } }, sundries],
+      quantity: 500,
+      cmt: cad(350),
+      freightPerPiece: cad(120),
+      dutyRate: 0.18,
+    });
+    expect(cost.materials.fabric).toBeCloseTo(705.6, 8);
+    expect(cost.costOfGoods).toBeCloseTo(1385.6, 8);
+    expect(cost.duty).toBeCloseTo(238.608, 8);
+    expect(Math.round(cost.landedCost)).toBe(1744);
+    expect(Math.round(cost.wholesalePrice)).toBe(3488);
+    expect(Math.round(cost.retailPrice)).toBe(6977);
+  });
+
+  test('a retail price set by hand replaces the multiplier and changes the margins', () => {
+    const cost = computeCost({ ...local, retailOverride: 9900 });
+    expect(cost.retailPrice).toBe(9900);
+    expect(cost.retailerMargin).toBeCloseTo((9900 - 5008) / 9900, 10);
+    expect(cost.directMargin).toBeCloseTo((9900 - 2504) / 9900, 10);
+  });
+
+  test('reports currencies without an exchange rate and counts them at 1', () => {
+    const cost = computeCost({ ...local, cmt: { amount: 350, currency: 'USD' }, freightPerPiece: { amount: 0, currency: 'EUR' } });
+    expect(cost.missingRates).toEqual(['USD']);
+    expect(cost.cmt).toBe(350);
+  });
+
+  test('an empty costing gives zeros, not NaN', () => {
+    const cost = computeCost({ ...local, lines: [], cmt: cad(0), development: cad(0) });
+    expect([cost.landedCost, cost.wholesalePrice, cost.wholesaleMargin, cost.directMargin]).toEqual([0, 0, 0, 0]);
+  });
+
+  test('margin and multiplier convert both ways', () => {
+    expect(multiplierForMargin(0.5)).toBe(2);
+    expect(multiplierForMargin(0.6)).toBeCloseTo(2.5, 10);
+    expect(marginForMultiplier(2.5)).toBeCloseTo(0.6, 10);
   });
 });

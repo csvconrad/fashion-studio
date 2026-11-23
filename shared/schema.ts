@@ -223,6 +223,34 @@ export const measurementSchema = z.object({
   order: z.number().int(),
 });
 
+/**
+ * The assumptions of one costing of a style: order size, factory price, shipping,
+ * duties, exchange rates and price multipliers. The bill of materials is shared
+ * by every scenario of the style.
+ */
+export const costScenarioSchema = z.object({
+  ...record,
+  styleId: z.uuid(),
+  name,
+  quantity: z.number().int().min(1).max(1_000_000),
+  /** Null costs the lines common to every colorway only. */
+  colorwayId: z.uuid().nullable(),
+  /** Making price charged by the factory for one garment. */
+  cmt: moneySchema,
+  /** One-off development costs (pattern, grading, samples), spread over the quantity. */
+  development: moneySchema,
+  freightPerPiece: moneySchema,
+  otherPerPiece: moneySchema,
+  dutyRate: z.number().min(0).max(1),
+  /** Value of one unit of each foreign currency in the brand's currency. */
+  rates: z.partialRecord(z.enum(CURRENCIES), z.number().positive()),
+  wholesaleMultiplier: z.number().min(1).max(20),
+  retailMultiplier: z.number().min(1).max(20),
+  /** Retail price set by hand, in hundredths of the brand's currency; null uses the multiplier. */
+  retailOverride: z.number().int().min(0).nullable(),
+  order: z.number().int(),
+});
+
 export type ZoneFill = z.infer<typeof zoneFillSchema>;
 export type Placement = z.infer<typeof placementSchema>;
 
@@ -258,6 +286,7 @@ export const entities = {
     requires: [{ collection: 'material', key: 'materialId' }] as ParentRef[],
   },
   measurement: { schema: measurementSchema, parents: [{ collection: 'style', key: 'styleId' }] as ParentRef[] },
+  costScenario: { schema: costScenarioSchema, parents: [{ collection: 'style', key: 'styleId' }] as ParentRef[] },
 } satisfies Record<string, EntityDef>;
 
 const definitions: Record<CollectionName, EntityDef> = entities;
@@ -273,7 +302,8 @@ export type CollectionName =
   | 'supplier'
   | 'material'
   | 'bomItem'
-  | 'measurement';
+  | 'measurement'
+  | 'costScenario';
 export type Entity<K extends CollectionName> = z.infer<(typeof entities)[K]['schema']>;
 export type EntityInput<K extends CollectionName> = Omit<Entity<K>, 'createdAt' | 'updatedAt'>;
 export type Filter = { key: string; value: string };

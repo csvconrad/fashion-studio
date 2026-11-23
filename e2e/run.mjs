@@ -111,7 +111,9 @@ try {
   await page.getByRole('status').getByText('Enregistré').waitFor();
   await shot('04-style-overview');
   await page.getByRole('link', { name: /Coûts et prix/ }).click();
-  await page.getByText('Cette étape arrive à la phase 5 de la feuille de route.').waitFor();
+  await page.getByText('Un scénario fixe vos hypothèses').waitFor();
+  await page.getByRole('link', { name: /Patron/ }).click();
+  await page.getByText('Cette étape arrive à la phase 8 de la feuille de route.').waitFor();
   await page.reload();
   await page.getByRole('link', { name: /Résumé/ }).click();
   assert.equal(await page.getByLabel('Description').inputValue(), 'Molleton épais, coupe ample.');
@@ -453,6 +455,53 @@ try {
   const chest = (await records(`measurement?styleId=${styleId}`)).find((point) => point.code === 'A');
   assert.deepEqual([chest.base, chest.grades, chest.tolPlus], [6000, { S: -250, L: 250, XL: 600 }, 100]);
   step('measurement chart grades sizes from a step, accepts manual corrections and rejects invalid input');
+
+  // ── Costing ──
+  await page.getByRole('link', { name: /Coûts et prix/ }).click();
+  await page.getByText('9 lignes de nomenclature attendent leur matière et ne sont pas comptées.').waitFor();
+  await page.getByRole('button', { name: '+ Nouveau scénario' }).click();
+  const local = page.getByTestId('scenario').first();
+  const amount = async (scenario, id) => plainText(await scenario.getByTestId(id).innerText());
+  const commit = async (field, text) => {
+    await field.fill(text);
+    await field.blur();
+  };
+  // Fabric only: 1.8 m × 1.08 × 14.50 $ = 28.188 $.
+  await commit(local.getByLabel('Façon (par pièce)', { exact: true }), '12');
+  await commit(local.getByLabel('Développement (total)', { exact: true }), '600');
+  await page.waitForFunction(() => document.querySelector('[data-testid=cost-of-goods]').textContent.includes('46,19'));
+  // 28.188 + 12 + 600/100 = 46.188 → wholesale × 2 = 92.376, retail × 2 = 184.752, with 14.975 % tax = 212.4186…
+  assert.deepEqual(
+    await Promise.all(['cost-of-goods', 'landed-cost', 'wholesale-price', 'retail-price', 'retail-with-tax', 'order-cost'].map((id) => amount(local, id))),
+    ['46,19 $', '46,19 $', '92,38 $', '184,75 $', '212,42 $', '4 618,80 $'],
+  );
+  await local.getByText('marge 50 %').waitFor();
+
+  // Second scenario: 500 pieces abroad, factory paid in USD.
+  await local.getByRole('button', { name: 'Dupliquer' }).click();
+  const abroad = page.getByTestId('scenario').nth(1);
+  await abroad.waitFor();
+  await commit(abroad.getByLabel('Nom du scénario'), 'Portugal 500');
+  await commit(abroad.getByLabel('Quantité commandée'), '500');
+  await commit(abroad.getByLabel('Façon (par pièce)', { exact: true }), '5');
+  await abroad.getByLabel('Façon (par pièce) — CAD').selectOption('USD');
+  await page.getByText('Indiquez le taux de change pour : USD.').waitFor();
+  await commit(abroad.getByLabel('1 USD en CAD'), '1,4');
+  await commit(abroad.getByLabel('Transport (par pièce)', { exact: true }), '1,5');
+  await commit(abroad.getByLabel('Douane (%)'), '18');
+  await commit(abroad.getByLabel(/Prix public fixé à la main/), '149');
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid=retail-price]')[1].textContent.includes('149,00'));
+  // Goods: 28.188 + 5 × 1.4 + 600/500 = 36.388; duty 18 % of 35.188 = 6.33384; landed 36.388 + 1.5 + 6.33384 = 44.22184.
+  assert.deepEqual(
+    await Promise.all(['cost-of-goods', 'landed-cost', 'wholesale-price', 'retail-price', 'order-cost'].map((id) => amount(abroad, id))),
+    ['36,39 $', '44,22 $', '88,44 $', '149,00 $', '22 110,92 $'],
+  );
+  assert.equal(await amount(local, 'landed-cost'), '46,19 $', 'the first scenario must not change');
+  await shot('04h-costing');
+  await page.reload();
+  await page.getByTestId('scenario').nth(1).waitFor();
+  assert.equal(await amount(page.getByTestId('scenario').nth(1), 'landed-cost'), '44,22 $');
+  step('costing compares a local and an imported scenario, with exchange rate, duty and a hand-set retail price');
   await page.getByRole('link', { name: /Résumé/ }).click();
 
   // Collection listing

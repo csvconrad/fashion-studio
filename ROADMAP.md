@@ -9,7 +9,7 @@ Chaque phase livre quelque chose d'utilisable. Le détail des modules est dans `
 | 2. Idées | Tableau d'idées, palettes, capture au téléphone | Rassembler ses inspirations | Fait |
 | 3. Croquis et coloris | Éditeur vectoriel, trois premiers paquets de vêtements, zones, coloris, annotations | Premier croquis technique exportable | Fait, voir « Reste à faire » |
 | 4. Matières et mesures | Bibliothèques, nomenclature, points de mesure, gradation | Nomenclature chiffrée et tableau de mesures gradé | Fait |
-| 5. Coûts et prix | Moteur de calcul, scénarios | Prix de vente justifié | À faire |
+| 5. Coûts et prix | Moteur de calcul, scénarios | Prix de vente justifié | Fait |
 | 6. Fiche technique | PDF français / anglais, versions, contrôle de complétude | Dossier envoyable à un atelier | À faire |
 | 7. IA | Rendus, assistante, aide aux coûts | | À faire |
 | 8. Patrons | FreeSewing, export PDF | | À faire |

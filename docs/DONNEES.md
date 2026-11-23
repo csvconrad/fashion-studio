@@ -26,10 +26,11 @@ Marque (brand)
            ├── Croquis (sketch)            une vue : face, dos ou détail
            ├── Coloris (colorway)          zone → couleur ou motif ; placements
            ├── Ligne de nomenclature (bomItem) ──► Matière
-           └── Point de mesure (measurement)
+           ├── Point de mesure (measurement)
+           └── Scénario de coûts (costScenario)
 ```
 
-À venir avec les phases suivantes : scénario de coûts, version de fiche technique, échantillon.
+À venir avec les phases suivantes : version de fiche technique, échantillon.
 
 | Entité | Champs principaux |
 |---|---|
@@ -44,6 +45,7 @@ Marque (brand)
 | `material` | marque, famille (tissu, fourniture, étiquette, emballage), nom, référence fournisseur, composition, grammage, laize, unité d'achat, prix, minimum, fournisseur, photo, notes |
 | `bomItem` | modèle, matière (ou vide), famille attendue, emplacement, consommation, taux de perte, coloris (ou tous), note, ordre |
 | `measurement` | modèle, code, libellé, méthode, valeur à la taille de base, tolérances, écarts par taille, ordre |
+| `costScenario` | modèle, nom, quantité, coloris, façon, développement, transport, autres frais, taux de douane, taux de change, coefficients, prix public fixé à la main, ordre |
 
 Les schémas exacts sont dans `shared/schema.ts` (Zod) et font foi.
 
@@ -52,6 +54,10 @@ Les schémas exacts sont dans `shared/schema.ts` (Zod) et font foi.
 Une ligne de nomenclature peut attendre sa matière : elle garde alors la famille attendue (« tissu à choisir »). Supprimer une matière supprime les lignes qui l'utilisent ; supprimer un fournisseur laisse ses matières en place.
 
 Un point de mesure stocke sa valeur à la taille de base et, pour chaque autre taille, l'écart par rapport à cette valeur. Changer la valeur de base décale donc toutes les tailles. Une taille sans écart est « non gradée ». Les calculs sont dans `src/core/grading.ts`.
+
+### Coûts
+
+Un scénario ne stocke que des hypothèses. Le coût de revient, le coût rendu, les prix et les marges sont recalculés à chaque affichage par `computeCost` (`src/core/costing.ts`) à partir de la nomenclature et des prix de la bibliothèque : changer le prix d'un tissu met à jour tous les scénarios qui l'utilisent. Les lignes de nomenclature sans matière ne sont pas comptées, et l'écran le signale.
 
 ### Croquis
 

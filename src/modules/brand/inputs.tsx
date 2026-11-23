@@ -82,12 +82,17 @@ export function NumberInput({ value, onChange, scale = 1, ...rest }: { value: nu
 }
 
 /** An amount of money in hundredths, shown without its currency. */
-export function AmountInput({ value, onChange, ...rest }: { value: number; onChange: (value: number) => void } & Extra) {
+export function AmountInput({
+  value,
+  onChange,
+  emptyWhenZero = false,
+  ...rest
+}: { value: number; onChange: (value: number) => void; /** Show an empty field, and its placeholder, for zero. */ emptyWhenZero?: boolean } & Extra) {
   const locale = useLocale();
   return (
     <CommitInput
       {...rest}
-      shown={formatAmount(value, locale)}
+      shown={emptyWhenZero && value === 0 ? '' : formatAmount(value, locale)}
       value={value}
       onChange={onChange}
       parse={(text) => (text.trim() === '' ? 0 : parseAmount(text))}
