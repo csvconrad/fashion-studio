@@ -8,7 +8,7 @@ Chaque phase livre quelque chose d'utilisable. Le détail des modules est dans `
 | 1. Socle | Connexion, Marque / Collection / Modèle, navigation par étapes, données, français et anglais, devise et unités, mise en page portable et téléphone | Créer et organiser ses modèles | Fait |
 | 2. Idées | Tableau d'idées, palettes, capture au téléphone | Rassembler ses inspirations | Fait |
 | 3. Croquis et coloris | Éditeur vectoriel, trois premiers paquets de vêtements, zones, coloris, annotations | Premier croquis technique exportable | Fait, voir « Reste à faire » |
-| 4. Matières et mesures | Bibliothèques, nomenclature, points de mesure, gradation | | À faire |
+| 4. Matières et mesures | Bibliothèques, nomenclature, points de mesure, gradation | Nomenclature chiffrée et tableau de mesures gradé | Fait |
 | 5. Coûts et prix | Moteur de calcul, scénarios | Prix de vente justifié | À faire |
 | 6. Fiche technique | PDF français / anglais, versions, contrôle de complétude | Dossier envoyable à un atelier | À faire |
 | 7. IA | Rendus, assistante, aide aux coûts | | À faire |
@@ -25,6 +25,9 @@ Prévu dans `docs/MODULES.md` et pas encore construit :
 - **Rotation libre** des formes dans l'éditeur.
 - **Vignettes de croquis** sur les cartes de modèles d'une collection.
 - **Aperçu des liens** dans le tableau d'idées (seul le nom du site s'affiche).
+- **Points de mesure repérés sur le croquis** : le tableau de mesures existe, pas encore le schéma qui situe chaque point.
+- **Réordonner** les lignes de nomenclature et les points de mesure.
+- **Gestion des couleurs dans la bibliothèque** : les couleurs se gèrent depuis l'étape Coloris.
 
 ## Paquets de vêtements
 

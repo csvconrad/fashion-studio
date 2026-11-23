@@ -1,14 +1,16 @@
 import { describe, expect, test } from 'vitest';
+import { lineCost, lineQuantity } from './costing.ts';
+import { gradedValue, ungradedSizes, uniformGrades, uniformStep } from './grading.ts';
 import { applyColorway, resolveFills, technicalDrawing, zoneIdFromLabel } from './colorway.ts';
 import { memoryStore } from './data/store.ts';
-import { garmentPacks, garmentLabel, loadFlat, zoneLabel } from './garments/index.ts';
+import { garmentPacks, garmentLabel, loadFlat, packBom, packMeasurements, zoneLabel } from './garments/index.ts';
 import { en } from './i18n/en.ts';
 import { fr } from './i18n/fr.ts';
 import { glossary } from './i18n/glossary.ts';
 import { translate } from './i18n/index.ts';
 import { extractPalette, readableOn } from './palette.ts';
 import { parseSizes, suggestStyleCode } from './styles.ts';
-import { formatLength, formatMoney, formatPercent, parseLength } from './units.ts';
+import { formatAmount, formatLength, formatMoney, formatNumber, formatPercent, parseAmount, parseLength, parseNumber } from './units.ts';
 
 // Intl uses non-breaking spaces; compare with ordinary ones.
 const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ');
@@ -216,5 +218,80 @@ describe('colorway', () => {
     expect(zoneIdFromLabel('Empiècement dos', [])).toBe('zone-empiecement-dos');
     expect(zoneIdFromLabel('Corps', ['zone-corps', 'zone-corps-2'])).toBe('zone-corps-3');
     expect(zoneIdFromLabel('***', [])).toBe('zone-zone');
+  });
+});
+
+describe('amounts and numbers', () => {
+  test('parses and formats typed amounts', () => {
+    expect(parseAmount('9')).toBe(900);
+    expect(parseAmount('12,5')).toBe(1250);
+    expect(parseAmount(' 1 234.56 ')).toBe(123456);
+    expect(parseAmount('12,555')).toBeNull();
+    expect(parseAmount('-3')).toBeNull();
+    expect(parseAmount('')).toBeNull();
+    expect(formatAmount(1250, 'fr')).toBe('12,50');
+    expect(formatAmount(123456, 'en')).toBe('1234.56');
+  });
+
+  test('parses and formats plain numbers', () => {
+    expect(parseNumber('1,2')).toBe(1.2);
+    expect(parseNumber('0.05')).toBe(0.05);
+    expect(parseNumber('1e3')).toBeNull();
+    expect(formatNumber(1.2, 'fr')).toBe('1,2');
+    expect(formatNumber(1.23456, 'en')).toBe('1.235');
+  });
+
+  test('rounds unrounded amounts only when displaying', () => {
+    expect(plain(formatMoney({ amount: 1134.4, currency: 'CAD' }, 'fr'))).toBe('11,34 $');
+  });
+});
+
+describe('bill of materials line (docs/COUTS.md, example 1)', () => {
+  test('jersey: 1.2 m with 5 % waste at 9.00 $ per metre costs 11.34 $', () => {
+    const line = { consumption: 1.2, waste: 0.05 };
+    expect(lineQuantity(line)).toBeCloseTo(1.26, 10);
+    const cost = lineCost(line, { amount: 900, currency: 'CAD' });
+    expect(cost.currency).toBe('CAD');
+    expect(cost.amount).toBeCloseTo(1134, 8);
+  });
+});
+
+describe('grading', () => {
+  const sizes = ['XS', 'S', 'M', 'L', 'XL'];
+  const chest = { base: 5200, grades: { XS: -500, S: -250, L: 250, XL: 500 } };
+
+  test('a uniform step grades every size around the base', () => {
+    expect(uniformGrades(sizes, 'M', 250)).toEqual(chest.grades);
+    expect(uniformGrades(sizes, 'XS', 100)).toEqual({ S: 100, M: 200, L: 300, XL: 400 });
+    expect(uniformGrades(sizes, '38', 100)).toBeNull();
+  });
+
+  test('gives the value at each size, null where not graded', () => {
+    expect(sizes.map((size) => gradedValue(chest, size, 'M'))).toEqual([4700, 4950, 5200, 5450, 5700]);
+    expect(gradedValue({ base: 5200, grades: {} }, 'L', 'M')).toBeNull();
+    expect(ungradedSizes({ base: 5200, grades: { S: -250 } }, sizes, 'M')).toEqual(['XS', 'L', 'XL']);
+    expect(ungradedSizes(chest, sizes, 'M')).toEqual([]);
+  });
+
+  test('recognises a uniform grading', () => {
+    expect(uniformStep(chest, sizes, 'M')).toBe(250);
+    expect(uniformStep({ base: 5200, grades: { ...chest.grades, XL: 600 } }, sizes, 'M')).toBeNull();
+    expect(uniformStep({ base: 5200, grades: { S: -250 } }, sizes, 'M')).toBeNull();
+    expect(uniformStep({ base: 100, grades: {} }, ['M'], 'M')).toBeNull();
+  });
+});
+
+describe('garment pack starting points', () => {
+  test('every pack proposes points of measure with unique codes and a bill of materials with a main fabric', () => {
+    for (const pack of garmentPacks) {
+      const pom = packMeasurements(pack.id);
+      expect(pom.length, pack.id).toBeGreaterThanOrEqual(4);
+      expect(new Set(pom.map((point) => point.code)).size, pack.id).toBe(pom.length);
+      const bom = packBom(pack.id);
+      expect(bom[0].kind, pack.id).toBe('fabric');
+      expect(bom.some((line) => line.kind === 'label'), pack.id).toBe(true);
+    }
+    expect(packMeasurements('gone')).toEqual([]);
+    expect(packBom('gone')).toEqual([]);
   });
 });

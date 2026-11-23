@@ -31,6 +31,9 @@ async function waitForServer() {
   throw new Error('server did not start');
 }
 
+// Intl uses non-breaking spaces; compare with ordinary ones.
+const plainText = (text) => text.replace(/[\u00a0\u202f]/g, ' ').trim();
+
 const steps = [];
 const step = (name) => {
   steps.push(name);
@@ -368,6 +371,88 @@ try {
   await page.getByRole('tab', { name: 'Coloris 1 (copie)' }).waitFor();
   assert.equal((await records(`colorway?styleId=${styleId}`)).length, 2);
   step('placements are positioned by dragging, sized in real units, and colorways duplicate');
+  await page.getByRole('link', { name: /Résumé/ }).click();
+
+  // ── Library ──
+  await page.getByRole('link', { name: 'Bibliothèque' }).first().click();
+  await page.getByRole('tab', { name: 'Fournisseurs' }).click();
+  await page.getByRole('button', { name: 'Nouveau fournisseur' }).first().click();
+  await page.getByLabel('Nom', { exact: true }).fill('Tissus Laurentides');
+  await page.getByLabel('Pays').fill('Canada');
+  await page.getByLabel('Délai (jours)', { exact: true }).fill('14');
+  await page.getByRole('button', { name: 'Créer', exact: true }).click();
+  await page.getByText('Canada · CAD · délai 14 jours').waitFor();
+  await page.getByRole('tab', { name: 'Matières' }).click();
+  await page.getByRole('button', { name: 'Nouvelle matière' }).first().click();
+  await page.getByLabel('Nom', { exact: true }).fill('Molleton gratté 320');
+  await page.getByLabel('Composition', { exact: true }).fill('80 % coton, 20 % polyester');
+  await page.getByLabel('Grammage (g/m²)', { exact: true }).fill('320');
+  await page.getByLabel('Laize', { exact: true }).fill('180');
+  await page.getByLabel('Prix', { exact: true }).fill('14,5');
+  await page.getByLabel('Fournisseur', { exact: true }).selectOption({ label: 'Tissus Laurentides' });
+  await page.getByRole('button', { name: 'Créer', exact: true }).click();
+  await page.getByText('80 % coton, 20 % polyester · 320 g/m² · 180,0 cm · Tissus Laurentides').waitFor();
+  await page.getByText('14,50 $').waitFor();
+  const [material] = await records('material');
+  assert.deepEqual([material.weightGsm, material.width, material.price, material.unit], [320, 18000, { amount: 1450, currency: 'CAD' }, 'm']);
+  await shot('04e-library');
+  step('library records a supplier and a fabric with its price');
+
+  // ── Bill of materials ──
+  await page.goto(`${BASE}/styles/${styleId}/materials`);
+  await page.getByRole('button', { name: 'Partir de la nomenclature type' }).click();
+  const bomLines = page.getByTestId('bom-line');
+  await page.getByText('11 lignes attendent leur matière.').waitFor();
+  const firstLine = bomLines.first();
+  assert.equal(await firstLine.getByLabel('Emplacement').inputValue(), 'Corps, manches et capuche');
+  await firstLine.getByLabel('Matière').selectOption({ label: 'Molleton gratté 320' });
+  await page.getByText('10 lignes attendent leur matière.').waitFor();
+  // 2 m × 1.05 × 14.50 $ = 30.45 $
+  assert.equal(plainText(await firstLine.getByTestId('line-cost').innerText()), '30,45 $');
+  await firstLine.getByLabel('Consommation (m)').fill('1,8');
+  await firstLine.getByLabel('Consommation (m)').blur();
+  await page.waitForFunction(() => document.querySelector('[data-testid=line-cost]').textContent.includes('27,41'));
+  await firstLine.getByLabel('Perte (%)').fill('8');
+  await firstLine.getByLabel('Perte (%)').blur();
+  // 1.8 m × 1.08 × 14.50 $ = 28.188 $
+  await page.waitForFunction(() => document.querySelector('[data-testid=line-cost]').textContent.includes('28,19'));
+  await bomLines.last().getByRole('button', { name: /Supprimer la ligne/ }).click();
+  await page.getByText('9 lignes attendent leur matière.').waitFor();
+  await shot('04f-bom');
+  await page.reload();
+  await page.getByText('9 lignes attendent leur matière.').waitFor();
+  const storedLine = (await records(`bomItem?styleId=${styleId}`)).find((line) => line.materialId);
+  assert.deepEqual([storedLine.consumption, storedLine.waste, storedLine.kind], [1.8, 0.08, 'fabric']);
+  step('bill of materials starts from the garment template and costs each line');
+
+  // ── Measurements ──
+  await page.getByRole('link', { name: /Mesures/ }).click();
+  await page.getByRole('button', { name: 'Partir des mesures types' }).click();
+  await page.getByTestId('pom-row').nth(6).waitFor();
+  const value = (code, size) => page.getByLabel(`Point ${code}, taille ${size}`);
+  // Hoodie chest: 58 cm at M, 3 cm per size, over S–XL.
+  assert.deepEqual(await Promise.all(['S', 'M', 'L', 'XL'].map((size) => value('A', size).inputValue())), ['55,0 cm', '58,0 cm', '61,0 cm', '64,0 cm']);
+  assert.equal(await page.getByLabel('Écart par taille du point A').inputValue(), '3,0 cm');
+  await page.getByLabel('Écart par taille du point A').fill('2,5');
+  await page.getByLabel('Écart par taille du point A').blur();
+  await page.waitForFunction(() => document.querySelector('[aria-label="Point A, taille XL"]').value === '63,0 cm');
+  await value('A', 'M').fill('60');
+  await value('A', 'M').blur();
+  await page.waitForFunction(() => document.querySelector('[aria-label="Point A, taille S"]').value === '57,5 cm');
+  await value('A', 'XL').fill('66');
+  await value('A', 'XL').blur();
+  await page.waitForFunction(() => document.querySelector('[aria-label="Écart par taille du point A"]').value === '');
+  await value('A', 'XL').fill('abc');
+  await value('A', 'XL').blur();
+  assert.equal(await value('A', 'XL').inputValue(), '66,0 cm');
+  await page.getByRole('button', { name: 'Ajouter un point de mesure' }).click();
+  await page.getByText('Gradation incomplète : il manque des tailles pour H.').waitFor();
+  await shot('04g-measurements');
+  await page.reload();
+  await page.getByTestId('pom-row').nth(7).waitFor();
+  const chest = (await records(`measurement?styleId=${styleId}`)).find((point) => point.code === 'A');
+  assert.deepEqual([chest.base, chest.grades, chest.tolPlus], [6000, { S: -250, L: 250, XL: 600 }, 100]);
+  step('measurement chart grades sizes from a step, accepts manual corrections and rejects invalid input');
   await page.getByRole('link', { name: /Résumé/ }).click();
 
   // Collection listing

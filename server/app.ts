@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { Hono, type Context } from 'hono';
 import { deleteCookie, getSignedCookie, setSignedCookie } from 'hono/cookie';
 import { ZodError } from 'zod';
-import { entities, isCollectionName, isFilterKey, stampRecord, type Filter } from '../shared/schema.ts';
+import { entities, isCollectionName, isFilterKey, requiredRefs, stampRecord, type Filter } from '../shared/schema.ts';
 import type { Db } from './db.ts';
 
 const COOKIE = 'atelier_session';
@@ -153,6 +153,9 @@ export function createApp({ db, filesDir, password, secret, now = () => new Date
     const fields = record as unknown as Record<string, string>;
     if (parents.length > 0 && !parents.some((ref) => db.get(ref.collection, fields[ref.key]))) {
       return c.json({ error: 'unknown_parent' }, 400);
+    }
+    if (requiredRefs(collection).some((ref) => fields[ref.key] && !db.get(ref.collection, fields[ref.key]))) {
+      return c.json({ error: 'unknown_reference' }, 400);
     }
     db.put(collection, record);
     if (existing) await releaseFiles(fileNames(JSON.stringify(existing)));

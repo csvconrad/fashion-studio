@@ -6,6 +6,8 @@ import { useLocale, useT } from '../../core/i18n/index.ts';
 import { Button, Notice, PageHeader, QueryState } from '../../ui/index.tsx';
 import { ColorwaysStep } from '../colorways/ColorwaysStep.tsx';
 import { Board } from '../ideas/Board.tsx';
+import { BomStep } from '../materials/BomStep.tsx';
+import { MeasurementsStep } from '../measurements/MeasurementsStep.tsx';
 import { StyleFields } from './StyleFields.tsx';
 import { saveStyle, type StyleValues } from './values.ts';
 
@@ -18,8 +20,8 @@ const STEPS = [
   { id: 'ideas', phase: null },
   { id: 'sketch', phase: null },
   { id: 'colorways', phase: null },
-  { id: 'materials', phase: 4 },
-  { id: 'measurements', phase: 4 },
+  { id: 'materials', phase: null },
+  { id: 'measurements', phase: null },
   { id: 'costing', phase: 5 },
   { id: 'techpack', phase: 6 },
   { id: 'pattern', phase: 8 },
@@ -153,6 +155,8 @@ export function StylePage() {
         </Suspense>
       )}
       {step.id === 'colorways' && <ColorwaysStep key={current.id} style={current} />}
+      {step.id === 'materials' && <BomStep key={current.id} style={current} />}
+      {step.id === 'measurements' && <MeasurementsStep key={current.id} style={current} />}
       {step.phase !== null && <Upcoming step={step.id} phase={step.phase} />}
     </>
   );

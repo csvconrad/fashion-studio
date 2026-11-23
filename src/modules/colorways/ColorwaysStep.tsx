@@ -5,9 +5,9 @@ import { deleteRecord, saveRecord, uploadFile, useRecords, type Entity } from '.
 import { zoneLabel } from '../../core/garments/index.ts';
 import { prepareImage } from '../../core/images.ts';
 import { useLocale, useT } from '../../core/i18n/index.ts';
-import { formatLength, parseLength } from '../../core/units.ts';
 import { Button, Field, Notice, QueryState, inputClass } from '../../ui/index.tsx';
 import { useBrand } from '../brand/context.ts';
+import { LengthInput } from '../brand/inputs.tsx';
 
 type Colorway = Entity<'colorway'>;
 type Color = Entity<'color'>;
@@ -108,28 +108,6 @@ function ColorLibrary({ colors }: { colors: Color[] }) {
       </form>
       {failed && <Notice tone="error">{t('common.saveError')}</Notice>}
     </section>
-  );
-}
-
-function LengthInput({ value, onChange, label }: { value: number; onChange: (value: number) => void; label: string }) {
-  const brand = useBrand();
-  const locale = useLocale();
-  const shown = value > 0 ? formatLength(value, brand.unitSystem, locale) : '';
-  return (
-    <input
-      key={shown}
-      className={inputClass}
-      defaultValue={shown}
-      placeholder={formatLength(0, brand.unitSystem, locale)}
-      aria-label={label}
-      inputMode="decimal"
-      onBlur={(e) => {
-        const text = e.target.value.replace(/\s*(cm|po|in)\s*$/i, '');
-        const parsed = text.trim() === '' ? 0 : parseLength(text, brand.unitSystem);
-        if (parsed !== null && parsed >= 0 && parsed !== value) onChange(parsed);
-        else e.target.value = shown;
-      }}
-    />
   );
 }
 
@@ -338,9 +316,9 @@ function ColorwayEditor({
               <div>
                 <span className="mb-1 block text-sm font-medium text-stone-700">{t('colorways.realSize')}</span>
                 <div className="flex items-center gap-2">
-                  <LengthInput value={placement.width} onChange={(width) => setPlacement(placement.id, { width })} label={t('colorways.realWidth')} />
+                  <LengthInput value={placement.width} onChange={(width) => setPlacement(placement.id, { width })} aria-label={t('colorways.realWidth')} />
                   <span className="text-stone-400">×</span>
-                  <LengthInput value={placement.height} onChange={(height) => setPlacement(placement.id, { height })} label={t('colorways.realHeight')} />
+                  <LengthInput value={placement.height} onChange={(height) => setPlacement(placement.id, { height })} aria-label={t('colorways.realHeight')} />
                 </div>
                 <p className="mt-1 text-xs text-stone-500">{t('colorways.realSizeHelp')}</p>
               </div>

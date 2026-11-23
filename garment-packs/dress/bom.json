@@ -1,0 +1,83 @@
+[
+  {
+    "placement": {
+      "fr": "Corsage et jupe",
+      "en": "Bodice and skirt"
+    },
+    "kind": "fabric",
+    "consumption": 2.2,
+    "waste": 0.05
+  },
+  {
+    "placement": {
+      "fr": "Doublure du corsage",
+      "en": "Bodice lining"
+    },
+    "kind": "fabric",
+    "consumption": 0.6,
+    "waste": 0.05
+  },
+  {
+    "placement": {
+      "fr": "Fermeture invisible",
+      "en": "Invisible zipper"
+    },
+    "kind": "trim",
+    "consumption": 1,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Fil à coudre",
+      "en": "Sewing thread"
+    },
+    "kind": "trim",
+    "consumption": 1,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Étiquette de marque",
+      "en": "Brand label"
+    },
+    "kind": "label",
+    "consumption": 1,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Étiquette de composition et d’entretien",
+      "en": "Care and content label"
+    },
+    "kind": "label",
+    "consumption": 1,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Étiquette de taille",
+      "en": "Size label"
+    },
+    "kind": "label",
+    "consumption": 1,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Étiquette volante",
+      "en": "Hangtag"
+    },
+    "kind": "packaging",
+    "consumption": 1,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Sac d’emballage",
+      "en": "Polybag"
+    },
+    "kind": "packaging",
+    "consumption": 1,
+    "waste": 0
+  }
+]

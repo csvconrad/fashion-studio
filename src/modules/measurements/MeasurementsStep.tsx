@@ -1,0 +1,225 @@
+import { useState } from 'react';
+import { deleteRecord, saveRecord, useRecords, type Entity } from '../../core/data/index.ts';
+import { packMeasurements } from '../../core/garments/index.ts';
+import { gradedValue, ungradedSizes, uniformGrades, uniformStep } from '../../core/grading.ts';
+import { useLocale, useT } from '../../core/i18n/index.ts';
+import { Button, Notice, QueryState, Term, inputClass } from '../../ui/index.tsx';
+import { LengthInput } from '../brand/inputs.tsx';
+
+type Measurement = Entity<'measurement'>;
+
+/** Next free letter code: A, B, … Z, then A2, B2… */
+function nextCode(taken: string[]): string {
+  for (let n = 0; ; n++) {
+    const code = String.fromCharCode(65 + (n % 26)) + (n >= 26 ? String(Math.floor(n / 26) + 1) : '');
+    if (!taken.includes(code)) return code;
+  }
+}
+
+export function MeasurementsStep({ style }: { style: Entity<'style'> }) {
+  const t = useT();
+  const locale = useLocale();
+  const query = useRecords('measurement', { key: 'styleId', value: style.id });
+  const [failed, setFailed] = useState(false);
+
+  if (!query.data) return <QueryState loading failed={query.failed} />;
+
+  const sizes = style.sizeRange;
+  const points = [...query.data].sort((a, b) => a.order - b.order);
+  const template = packMeasurements(style.garmentType);
+  const nextOrder = Math.max(-1, ...points.map((point) => point.order)) + 1;
+  const save = (point: Measurement, patch: Partial<Measurement>) => saveRecord('measurement', { ...point, ...patch }).catch(() => setFailed(true));
+
+  async function applyTemplate() {
+    try {
+      for (const [index, point] of template.entries()) {
+        await saveRecord('measurement', {
+          id: crypto.randomUUID(),
+          styleId: style.id,
+          code: point.code,
+          label: point.labels[locale],
+          method: point.method[locale],
+          base: point.base,
+          tolPlus: point.tolerance,
+          tolMinus: point.tolerance,
+          grades: uniformGrades(sizes, style.baseSize, point.step) ?? {},
+          order: nextOrder + index,
+        });
+      }
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  function add() {
+    saveRecord('measurement', {
+      id: crypto.randomUUID(),
+      styleId: style.id,
+      code: nextCode(points.map((point) => point.code)),
+      label: t('pom.newLabel'),
+      method: '',
+      base: 0,
+      tolPlus: 100,
+      tolMinus: 100,
+      grades: {},
+      order: nextOrder,
+    }).catch(() => setFailed(true));
+  }
+
+  const addButton = (
+    <Button variant="secondary" onClick={add}>
+      {t('pom.add')}
+    </Button>
+  );
+  const incomplete = points.filter((point) => ungradedSizes(point, sizes, style.baseSize).length > 0);
+  const head = 'px-2 py-2 text-left text-xs font-medium text-stone-500';
+  // Widths carry `!` because the shared input style sets a full width.
+  const cell = 'px-1 py-1 align-top';
+
+  return (
+    <div className="space-y-4">
+      <p className="max-w-3xl text-sm text-stone-600">
+        {t('pom.intro')}
+        <Term id="pom" />
+      </p>
+      {failed && <Notice tone="error">{t('common.saveError')}</Notice>}
+
+      {points.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-stone-300 bg-white px-6 py-10 text-center">
+          <p className="mx-auto max-w-md text-sm text-stone-600">{t('pom.empty')}</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            {template.length > 0 && <Button onClick={() => void applyTemplate()}>{t('pom.useTemplate')}</Button>}
+            {addButton}
+          </div>
+        </div>
+      ) : (
+        <>
+          {incomplete.length > 0 && (
+            <Notice>{t('pom.incomplete', { codes: incomplete.map((point) => point.code).join(', ') })}</Notice>
+          )}
+          <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white px-2">
+            <table className="w-full min-w-max border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-stone-200">
+                  <th className={head}>{t('pom.code')}</th>
+                  <th className={head}>{t('pom.label')}</th>
+                  <th className={head}>
+                    {t('pom.tolerance')}
+                    <Term id="tolerance" />
+                  </th>
+                  <th className={head}>
+                    {t('pom.step')}
+                    <Term id="grading" />
+                  </th>
+                  {sizes.map((size) => (
+                    <th key={size} className={`${head} ${size === style.baseSize ? 'bg-stone-100 text-stone-900' : ''}`}>
+                      {size}
+                      {size === style.baseSize && <Term id="baseSize" />}
+                    </th>
+                  ))}
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {points.map((point) => {
+                  const step = uniformStep(point, sizes, style.baseSize);
+                  const named = { code: point.code };
+                  return (
+                    <tr key={point.id} data-testid="pom-row" className="border-b border-stone-100 last:border-0">
+                      <td className={cell}>
+                        <input
+                          key={point.code}
+                          className={`${inputClass} !w-14`}
+                          defaultValue={point.code}
+                          aria-label={t('pom.code')}
+                          maxLength={8}
+                          onBlur={(e) => {
+                            const code = e.target.value.trim();
+                            if (code && code !== point.code) void save(point, { code });
+                            else e.target.value = point.code;
+                          }}
+                        />
+                      </td>
+                      <td className={cell}>
+                        <input
+                          key={point.label}
+                          className={`${inputClass} block !w-64`}
+                          defaultValue={point.label}
+                          aria-label={t('pom.labelOf', named)}
+                          maxLength={120}
+                          onBlur={(e) => {
+                            const label = e.target.value.trim();
+                            if (label && label !== point.label) void save(point, { label });
+                            else e.target.value = point.label;
+                          }}
+                        />
+                        <input
+                          key={`method-${point.method}`}
+                          className="mt-1 block !w-64 rounded border border-transparent px-3 py-1 text-xs text-stone-500 hover:border-stone-200 focus:border-stone-900 focus:outline-none"
+                          defaultValue={point.method}
+                          placeholder={t('pom.methodPlaceholder')}
+                          aria-label={t('pom.methodOf', named)}
+                          maxLength={300}
+                          onBlur={(e) => e.target.value !== point.method && void save(point, { method: e.target.value })}
+                        />
+                      </td>
+                      <td className={cell}>
+                        <div className="flex items-center gap-1">
+                          <span className="text-stone-400">−</span>
+                          <LengthInput className="!w-20" value={point.tolMinus} aria-label={t('pom.tolMinusOf', named)} onChange={(tolMinus) => void save(point, { tolMinus })} />
+                          <span className="text-stone-400">+</span>
+                          <LengthInput className="!w-20" value={point.tolPlus} aria-label={t('pom.tolPlusOf', named)} onChange={(tolPlus) => void save(point, { tolPlus })} />
+                        </div>
+                      </td>
+                      <td className={cell}>
+                        <LengthInput
+                          className="!w-24"
+                          value={step ?? 0}
+                          blank={step === null}
+                          signed
+                          placeholder={t('pom.stepVaries')}
+                          aria-label={t('pom.stepOf', named)}
+                          onChange={(value) => void save(point, { grades: uniformGrades(sizes, style.baseSize, value) ?? {} })}
+                        />
+                      </td>
+                      {sizes.map((size) => {
+                        const value = gradedValue(point, size, style.baseSize);
+                        const isBase = size === style.baseSize;
+                        return (
+                          <td key={size} className={`${cell} ${isBase ? 'bg-stone-100' : ''}`}>
+                            <LengthInput
+                              className={`!w-24 ${isBase ? 'font-medium' : ''}`}
+                              value={value ?? 0}
+                              blank={value === null}
+                              placeholder="—"
+                              aria-label={t('pom.valueOf', { code: point.code, size })}
+                              onChange={(next) =>
+                                void save(point, isBase ? { base: next } : { grades: { ...point.grades, [size]: next - point.base } })
+                              }
+                            />
+                          </td>
+                        );
+                      })}
+                      <td className={cell}>
+                        <button
+                          type="button"
+                          aria-label={t('pom.delete', named)}
+                          onClick={() => deleteRecord('measurement', point.id).catch(() => setFailed(true))}
+                          className="rounded px-2 py-2 text-stone-400 hover:bg-stone-100 hover:text-red-700"
+                        >
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {addButton}
+          <p className="max-w-3xl text-xs text-stone-500">{t('pom.help')}</p>
+        </>
+      )}
+    </div>
+  );
+}

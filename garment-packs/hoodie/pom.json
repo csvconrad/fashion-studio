@@ -1,0 +1,100 @@
+[
+  {
+    "code": "A",
+    "labels": {
+      "fr": "Largeur de poitrine (à plat)",
+      "en": "Chest width (flat)"
+    },
+    "method": {
+      "fr": "À plat, 2,5 cm sous les emmanchures, d’un bord à l’autre.",
+      "en": "Flat, 2.5 cm below the armholes, edge to edge."
+    },
+    "base": 5800,
+    "tolerance": 100,
+    "step": 300
+  },
+  {
+    "code": "B",
+    "labels": {
+      "fr": "Largeur du bas (à plat)",
+      "en": "Hem width (flat)"
+    },
+    "method": {
+      "fr": "À plat, le long du bord inférieur.",
+      "en": "Flat, along the bottom edge."
+    },
+    "base": 5000,
+    "tolerance": 100,
+    "step": 300
+  },
+  {
+    "code": "C",
+    "labels": {
+      "fr": "Longueur totale",
+      "en": "Total length"
+    },
+    "method": {
+      "fr": "Du point le plus haut de l’épaule, ou du haut de la ceinture, jusqu’au bas.",
+      "en": "From the high point shoulder, or the top of the waistband, to the hem."
+    },
+    "base": 6600,
+    "tolerance": 100,
+    "step": 150
+  },
+  {
+    "code": "D",
+    "labels": {
+      "fr": "Largeur d’épaules",
+      "en": "Shoulder width"
+    },
+    "method": {
+      "fr": "D’une couture d’épaule à l’autre, en ligne droite.",
+      "en": "From shoulder seam to shoulder seam, in a straight line."
+    },
+    "base": 5000,
+    "tolerance": 100,
+    "step": 200
+  },
+  {
+    "code": "E",
+    "labels": {
+      "fr": "Longueur de manche",
+      "en": "Sleeve length"
+    },
+    "method": {
+      "fr": "De la couture d’épaule au bas de la manche.",
+      "en": "From the shoulder seam to the sleeve end."
+    },
+    "base": 5800,
+    "tolerance": 100,
+    "step": 100
+  },
+  {
+    "code": "F",
+    "labels": {
+      "fr": "Largeur de poignet (à plat)",
+      "en": "Cuff width (flat)"
+    },
+    "method": {
+      "fr": "À plat, le long du bord du poignet.",
+      "en": "Flat, along the cuff edge."
+    },
+    "base": 900,
+    "tolerance": 50,
+    "step": 50
+  },
+  {
+    "code": "G",
+    "labels": {
+      "fr": "Hauteur de capuche",
+      "en": "Hood height"
+    },
+    "method": {
+      "fr": "Du haut de la capuche à la couture d’encolure, capuche à plat.",
+      "en": "From the top of the hood to the neck seam, hood laid flat."
+    },
+    "base": 3400,
+    "tolerance": 100,
+    "step": 50
+  }
+]

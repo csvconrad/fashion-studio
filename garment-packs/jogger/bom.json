@@ -1,0 +1,92 @@
+[
+  {
+    "placement": {
+      "fr": "Jambes",
+      "en": "Legs"
+    },
+    "kind": "fabric",
+    "consumption": 1.6,
+    "waste": 0.05
+  },
+  {
+    "placement": {
+      "fr": "Ceinture et chevilles (bord-côte)",
+      "en": "Waistband and cuffs (rib)"
+    },
+    "kind": "fabric",
+    "consumption": 0.25,
+    "waste": 0.05
+  },
+  {
+    "placement": {
+      "fr": "Élastique de ceinture",
+      "en": "Waist elastic"
+    },
+    "kind": "trim",
+    "consumption": 0.8,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Cordon de serrage",
+      "en": "Drawcord"
+    },
+    "kind": "trim",
+    "consumption": 1.3,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Fil à coudre",
+      "en": "Sewing thread"
+    },
+    "kind": "trim",
+    "consumption": 1,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Étiquette de marque",
+      "en": "Brand label"
+    },
+    "kind": "label",
+    "consumption": 1,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Étiquette de composition et d’entretien",
+      "en": "Care and content label"
+    },
+    "kind": "label",
+    "consumption": 1,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Étiquette de taille",
+      "en": "Size label"
+    },
+    "kind": "label",
+    "consumption": 1,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Étiquette volante",
+      "en": "Hangtag"
+    },
+    "kind": "packaging",
+    "consumption": 1,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Sac d’emballage",
+      "en": "Polybag"
+    },
+    "kind": "packaging",
+    "consumption": 1,
+    "waste": 0
+  }
+]

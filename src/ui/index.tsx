@@ -128,7 +128,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
         event.preventDefault();
         onClose();
       }}
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-xl bg-white p-0 text-stone-900 shadow-2xl"
+      className="m-auto max-h-[92vh] w-[min(36rem,calc(100vw-2rem))] overflow-y-auto rounded-xl bg-white p-0 text-stone-900 shadow-2xl"
     >
       <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4">
         <h2 className="font-display text-lg">{title}</h2>

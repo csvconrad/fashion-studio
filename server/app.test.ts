@@ -164,3 +164,31 @@ describe('files and boards', () => {
     expect(readdirSync(filesDir)).toEqual([second.url.split('/').pop()]);
   });
 });
+
+describe('references', () => {
+  const MATERIAL = '66666666-6666-4666-8666-666666666666';
+  const LINE_A = '77777777-7777-4777-8777-777777777777';
+  const LINE_B = '88888888-8888-4888-8888-888888888888';
+  const material = {
+    brandId: BRAND, kind: 'fabric', name: 'Jersey', reference: '', composition: '100 % coton', weightGsm: 180, width: 15000,
+    unit: 'm', price: { amount: 900, currency: 'CAD' }, moq: 0, supplierId: null, photoUrl: '', notes: '',
+  };
+  const line = (materialId: string | null) => ({
+    styleId: STYLE, materialId, kind: 'fabric', placement: 'Corps', consumption: 1.2, waste: 0.05, colorwayId: null, note: '', order: 0,
+  });
+
+  test('a bill of materials line may wait for its material, must point to a real one, and goes with it', async () => {
+    await call('PUT', `/api/data/brand/${BRAND}`, brand);
+    await call('PUT', `/api/data/collection/${COLLECTION}`, collection);
+    await call('PUT', `/api/data/style/${STYLE}`, style);
+
+    expect((await call('PUT', `/api/data/bomItem/${LINE_A}`, line(null))).status).toBe(200);
+    expect((await call('PUT', `/api/data/bomItem/${LINE_B}`, line(MATERIAL))).status).toBe(400);
+    await call('PUT', `/api/data/material/${MATERIAL}`, material);
+    expect((await call('PUT', `/api/data/bomItem/${LINE_B}`, line(MATERIAL))).status).toBe(200);
+
+    await call('DELETE', `/api/data/material/${MATERIAL}`);
+    const left = (await (await call('GET', `/api/data/bomItem?styleId=${STYLE}`)).json()) as { id: string }[];
+    expect(left.map((item) => item.id)).toEqual([LINE_A]);
+  });
+});

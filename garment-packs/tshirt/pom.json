@@ -1,0 +1,100 @@
+[
+  {
+    "code": "A",
+    "labels": {
+      "fr": "Largeur de poitrine (à plat)",
+      "en": "Chest width (flat)"
+    },
+    "method": {
+      "fr": "À plat, 2,5 cm sous les emmanchures, d’un bord à l’autre.",
+      "en": "Flat, 2.5 cm below the armholes, edge to edge."
+    },
+    "base": 4900,
+    "tolerance": 100,
+    "step": 250
+  },
+  {
+    "code": "B",
+    "labels": {
+      "fr": "Largeur du bas (à plat)",
+      "en": "Hem width (flat)"
+    },
+    "method": {
+      "fr": "À plat, le long du bord inférieur.",
+      "en": "Flat, along the bottom edge."
+    },
+    "base": 4900,
+    "tolerance": 100,
+    "step": 250
+  },
+  {
+    "code": "C",
+    "labels": {
+      "fr": "Longueur totale",
+      "en": "Total length"
+    },
+    "method": {
+      "fr": "Du point le plus haut de l’épaule, ou du haut de la ceinture, jusqu’au bas.",
+      "en": "From the high point shoulder, or the top of the waistband, to the hem."
+    },
+    "base": 6400,
+    "tolerance": 100,
+    "step": 150
+  },
+  {
+    "code": "D",
+    "labels": {
+      "fr": "Largeur d’épaules",
+      "en": "Shoulder width"
+    },
+    "method": {
+      "fr": "D’une couture d’épaule à l’autre, en ligne droite.",
+      "en": "From shoulder seam to shoulder seam, in a straight line."
+    },
+    "base": 3900,
+    "tolerance": 50,
+    "step": 150
+  },
+  {
+    "code": "E",
+    "labels": {
+      "fr": "Longueur de manche",
+      "en": "Sleeve length"
+    },
+    "method": {
+      "fr": "De la couture d’épaule au bas de la manche.",
+      "en": "From the shoulder seam to the sleeve end."
+    },
+    "base": 1900,
+    "tolerance": 50,
+    "step": 50
+  },
+  {
+    "code": "F",
+    "labels": {
+      "fr": "Ouverture de manche (à plat)",
+      "en": "Sleeve opening (flat)"
+    },
+    "method": {
+      "fr": "À plat, le long du bas de la manche.",
+      "en": "Flat, along the sleeve end."
+    },
+    "base": 1600,
+    "tolerance": 50,
+    "step": 50
+  },
+  {
+    "code": "G",
+    "labels": {
+      "fr": "Largeur d’encolure",
+      "en": "Neck width"
+    },
+    "method": {
+      "fr": "D’un bord à l’autre de l’encolure, de couture à couture.",
+      "en": "Across the neckline, seam to seam."
+    },
+    "base": 1800,
+    "tolerance": 50,
+    "step": 50
+  }
+]

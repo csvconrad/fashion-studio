@@ -7,11 +7,13 @@ import { BrandContext, useBrand } from './modules/brand/context.ts';
 import { BrandSetup, Settings } from './modules/brand/pages.tsx';
 import { CollectionPage, Collections } from './modules/collections/pages.tsx';
 import { Glossary } from './modules/glossary/Glossary.tsx';
+import { Library } from './modules/library/Library.tsx';
 import { StylePage } from './modules/styles/StylePage.tsx';
 import { QueryState } from './ui/index.tsx';
 
 const NAV: { to: string; label: MessageKey; icon: string }[] = [
   { to: '/', label: 'nav.collections', icon: 'M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v6H4zM13 14h7v6h-7z' },
+  { to: '/library', label: 'nav.library', icon: 'M4 6h16M4 12h16M4 18h16M8 4v4M14 10v4M10 16v4' },
   { to: '/glossary', label: 'nav.glossary', icon: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 9h6M9 13h6' },
   { to: '/settings', label: 'nav.settings', icon: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6' },
 ];
@@ -116,6 +118,7 @@ function Workspace() {
           <Route path="/collections/:id" element={<CollectionPage />} />
           <Route path="/styles/:id" element={<StylePage />} />
           <Route path="/styles/:id/:step" element={<StylePage />} />
+          <Route path="/library" element={<Library />} />
           <Route path="/glossary" element={<Glossary />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<Navigate to="/" replace />} />

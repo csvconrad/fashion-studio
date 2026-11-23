@@ -144,12 +144,98 @@ export const colorwaySchema = z.object({
   order: z.number().int(),
 });
 
+export const MATERIAL_KINDS = ['fabric', 'trim', 'label', 'packaging'] as const;
+export const MATERIAL_UNITS = ['m', 'yd', 'piece', 'kg', 'cone'] as const;
+export type MaterialKind = (typeof MATERIAL_KINDS)[number];
+
+const moneySchema = z.object({ amount: z.number().int().min(0), currency: z.enum(CURRENCIES) });
+/** A length in tenths of a millimetre. */
+const length = z.number().int();
+
+export const supplierSchema = z.object({
+  ...record,
+  brandId: z.uuid(),
+  name,
+  country: z.string().max(80),
+  contact: z.string().max(500),
+  currency: z.enum(CURRENCIES),
+  leadTimeDays: z.number().int().min(0).max(999),
+  notes: z.string().max(2000),
+});
+
+/** A fabric, trim, label or packaging item of the brand library. */
+export const materialSchema = z.object({
+  ...record,
+  brandId: z.uuid(),
+  kind: z.enum(MATERIAL_KINDS),
+  name,
+  /** The supplier's own code for this material. */
+  reference: z.string().max(80),
+  composition: z.string().max(200),
+  /** Grams per square metre; 0 when unknown or not applicable. */
+  weightGsm: z.number().min(0).max(2000),
+  /** Usable width of the roll; 0 when unknown or not applicable. */
+  width: length.min(0),
+  unit: z.enum(MATERIAL_UNITS),
+  /** Price for one unit. */
+  price: moneySchema,
+  /** Minimum order quantity, in units; 0 when there is none. */
+  moq: z.number().min(0),
+  supplierId: z.uuid().nullable(),
+  photoUrl: fileUrl,
+  notes: z.string().max(2000),
+});
+
+/**
+ * One line of a style's bill of materials. A line may wait for its material
+ * (`materialId` null): `kind` then says what is expected there.
+ */
+export const bomItemSchema = z.object({
+  ...record,
+  styleId: z.uuid(),
+  materialId: z.uuid().nullable(),
+  kind: z.enum(MATERIAL_KINDS),
+  placement: z.string().max(120),
+  /** Quantity for one garment, in the material's unit. */
+  consumption: z.number().min(0),
+  /** Share lost when cutting, e.g. 0.05. */
+  waste: z.number().min(0).max(1),
+  /** Null when the line applies to every colorway. */
+  colorwayId: z.uuid().nullable(),
+  note: z.string().max(500),
+  order: z.number().int(),
+});
+
+/**
+ * A point of measure of a style. `base` is the value at the style's base size;
+ * `grades` holds, for each other size, the difference from the base value.
+ */
+export const measurementSchema = z.object({
+  ...record,
+  styleId: z.uuid(),
+  code: z.string().trim().min(1).max(8),
+  label: z.string().trim().min(1).max(120),
+  method: z.string().max(300),
+  base: length.min(0),
+  tolPlus: length.min(0),
+  tolMinus: length.min(0),
+  grades: z.record(z.string().max(12), length),
+  order: z.number().int(),
+});
+
 export type ZoneFill = z.infer<typeof zoneFillSchema>;
 export type Placement = z.infer<typeof placementSchema>;
 
 type ParentRef = { collection: CollectionName; key: string };
 
-// `parents` lists the collections a record may belong to; it must belong to one of them.
+type EntityDef = {
+  schema: z.ZodType<{ id: string }>;
+  /** The collections a record may belong to; it must belong to one of them. */
+  parents: ParentRef[];
+  /** Other records it points to. When set they must exist, and deleting one deletes this record. */
+  requires?: ParentRef[];
+};
+
 export const entities = {
   brand: { schema: brandSchema, parents: [] as ParentRef[] },
   collection: { schema: collectionSchema, parents: [{ collection: 'brand', key: 'brandId' }] as ParentRef[] },
@@ -164,9 +250,30 @@ export const entities = {
   },
   sketch: { schema: sketchSchema, parents: [{ collection: 'style', key: 'styleId' }] as ParentRef[] },
   colorway: { schema: colorwaySchema, parents: [{ collection: 'style', key: 'styleId' }] as ParentRef[] },
-};
+  supplier: { schema: supplierSchema, parents: [{ collection: 'brand', key: 'brandId' }] as ParentRef[] },
+  material: { schema: materialSchema, parents: [{ collection: 'brand', key: 'brandId' }] as ParentRef[] },
+  bomItem: {
+    schema: bomItemSchema,
+    parents: [{ collection: 'style', key: 'styleId' }] as ParentRef[],
+    requires: [{ collection: 'material', key: 'materialId' }] as ParentRef[],
+  },
+  measurement: { schema: measurementSchema, parents: [{ collection: 'style', key: 'styleId' }] as ParentRef[] },
+} satisfies Record<string, EntityDef>;
 
-export type CollectionName = 'brand' | 'collection' | 'style' | 'color' | 'boardItem' | 'sketch' | 'colorway';
+const definitions: Record<CollectionName, EntityDef> = entities;
+
+export type CollectionName =
+  | 'brand'
+  | 'collection'
+  | 'style'
+  | 'color'
+  | 'boardItem'
+  | 'sketch'
+  | 'colorway'
+  | 'supplier'
+  | 'material'
+  | 'bomItem'
+  | 'measurement';
 export type Entity<K extends CollectionName> = z.infer<(typeof entities)[K]['schema']>;
 export type EntityInput<K extends CollectionName> = Omit<Entity<K>, 'createdAt' | 'updatedAt'>;
 export type Filter = { key: string; value: string };
@@ -176,11 +283,15 @@ export function isCollectionName(value: string): value is CollectionName {
 }
 
 export function childrenOf(parent: CollectionName): { collection: CollectionName; key: string }[] {
-  return (Object.keys(entities) as CollectionName[]).flatMap((collection) =>
-    entities[collection].parents
+  return (Object.keys(definitions) as CollectionName[]).flatMap((collection) =>
+    [...definitions[collection].parents, ...(definitions[collection].requires ?? [])]
       .filter((ref) => ref.collection === parent)
       .map((ref) => ({ collection, key: ref.key })),
   );
+}
+
+export function requiredRefs(collection: CollectionName): ParentRef[] {
+  return definitions[collection].requires ?? [];
 }
 
 export function isFilterKey(collection: CollectionName, key: string): boolean {

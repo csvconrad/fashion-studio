@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Locale } from '../../../shared/schema.ts';
+import { MATERIAL_KINDS, type Locale } from '../../../shared/schema.ts';
 
 const packSchema = z.object({
   id: z.string().min(1),
@@ -40,4 +40,45 @@ export async function loadFlat(packId: string, view: string): Promise<string | n
 /** Display name of a zone: the label typed by the user, else the pack's label, else the id. */
 export function zoneLabel(zone: { id: string; label: string }, packId: string, locale: Locale): string {
   return zone.label || findPack(packId)?.zones[zone.id]?.[locale] || zone.id.replace(/^zone-/, '');
+}
+
+const text = z.object({ fr: z.string().min(1), en: z.string().min(1) });
+
+const pomSchema = z.array(
+  z.object({
+    code: z.string().min(1),
+    labels: text,
+    method: text,
+    /** Indicative value at the pack's base size, tolerance and difference per size, in tenths of a millimetre. */
+    base: z.number().int().positive(),
+    tolerance: z.number().int().positive(),
+    step: z.number().int().positive(),
+  }),
+);
+const bomSchema = z.array(
+  z.object({
+    placement: text,
+    kind: z.enum(MATERIAL_KINDS),
+    /** Indicative quantity for one garment, in the usual unit of that kind of material. */
+    consumption: z.number().min(0),
+    waste: z.number().min(0).max(1),
+  }),
+);
+
+export type PackMeasurement = z.infer<typeof pomSchema>[number];
+export type PackBomLine = z.infer<typeof bomSchema>[number];
+
+const pomFiles = import.meta.glob('../../../garment-packs/*/pom.json', { eager: true, import: 'default' });
+const bomFiles = import.meta.glob('../../../garment-packs/*/bom.json', { eager: true, import: 'default' });
+
+/** Typical points of measure of a garment type, as a starting point. Empty when the pack has none. */
+export function packMeasurements(packId: string): PackMeasurement[] {
+  const file = pomFiles[`../../../garment-packs/${packId}/pom.json`];
+  return file ? pomSchema.parse(file) : [];
+}
+
+/** Typical bill of materials of a garment type, as a starting point. Empty when the pack has none. */
+export function packBom(packId: string): PackBomLine[] {
+  const file = bomFiles[`../../../garment-packs/${packId}/bom.json`];
+  return file ? bomSchema.parse(file) : [];
 }

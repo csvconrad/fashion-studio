@@ -17,15 +17,19 @@ Une information vit à un seul endroit. Les coûts, les prix, le tableau de grad
 ```
 Marque (brand)
  ├── Couleur (color)
+ ├── Fournisseur (supplier)
+ ├── Matière (material) ──► Fournisseur
  └── Collection (collection)
       ├── Élément de tableau d'idées (boardItem)
       └── Modèle (style)
            ├── Élément de tableau d'idées (boardItem)
            ├── Croquis (sketch)            une vue : face, dos ou détail
-           └── Coloris (colorway)          zone → couleur ou motif ; placements
+           ├── Coloris (colorway)          zone → couleur ou motif ; placements
+           ├── Ligne de nomenclature (bomItem) ──► Matière
+           └── Point de mesure (measurement)
 ```
 
-À venir avec les phases suivantes : fournisseur, matière, ligne de nomenclature, point de mesure, scénario de coûts, version de fiche technique, échantillon.
+À venir avec les phases suivantes : scénario de coûts, version de fiche technique, échantillon.
 
 | Entité | Champs principaux |
 |---|---|
@@ -36,8 +40,18 @@ Marque (brand)
 | `boardItem` | propriétaire (`ownerId` : une collection ou un modèle), type (image, note, lien, couleur), contenu, légende, position, taille, ordre d'empilement |
 | `sketch` | modèle, vue, nom, `doc`, `svg`, `zones`, ordre |
 | `colorway` | modèle, nom, attribution par zone (couleur, motif, seconde couleur, échelle), placements, ordre |
+| `supplier` | marque, nom, pays, contact, devise, délai en jours, notes |
+| `material` | marque, famille (tissu, fourniture, étiquette, emballage), nom, référence fournisseur, composition, grammage, laize, unité d'achat, prix, minimum, fournisseur, photo, notes |
+| `bomItem` | modèle, matière (ou vide), famille attendue, emplacement, consommation, taux de perte, coloris (ou tous), note, ordre |
+| `measurement` | modèle, code, libellé, méthode, valeur à la taille de base, tolérances, écarts par taille, ordre |
 
 Les schémas exacts sont dans `shared/schema.ts` (Zod) et font foi.
+
+### Nomenclature et mesures
+
+Une ligne de nomenclature peut attendre sa matière : elle garde alors la famille attendue (« tissu à choisir »). Supprimer une matière supprime les lignes qui l'utilisent ; supprimer un fournisseur laisse ses matières en place.
+
+Un point de mesure stocke sa valeur à la taille de base et, pour chaque autre taille, l'écart par rapport à cette valeur. Changer la valeur de base décale donc toutes les tailles. Une taille sans écart est « non gradée ». Les calculs sont dans `src/core/grading.ts`.
 
 ### Croquis
 
@@ -74,9 +88,10 @@ garment-packs/<type>/
   flats/           front.svg et back.svg, planche de 800 × 900 centrée sur x = 400 ;
                    chaque zone colorable est un tracé dont l'id commence par zone-
   components/      pièces interchangeables (cols, manches, poches, fermetures) — à venir
-  pom.json         (à venir) points de mesure par défaut : code, libellés, valeur de base, tolérances
-  grading.json     (à venir) écarts par taille pour chaque point de mesure
-  bom.json         (à venir) nomenclature type : emplacements et familles de matière attendus
+  pom.json         points de mesure types : code, libellés, méthode, valeur de base, tolérance,
+                   écart par taille (valeurs indicatives)
+  bom.json         nomenclature type : emplacements, familles de matière attendues,
+                   consommations indicatives
   operations.json  (à venir) opérations de confection types, pour estimer la façon
   pattern.json     (à venir) modèle FreeSewing correspondant et options
 ```

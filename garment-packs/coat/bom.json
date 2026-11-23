@@ -1,0 +1,101 @@
+[
+  {
+    "placement": {
+      "fr": "Tissu extérieur",
+      "en": "Shell fabric"
+    },
+    "kind": "fabric",
+    "consumption": 2.8,
+    "waste": 0.05
+  },
+  {
+    "placement": {
+      "fr": "Doublure",
+      "en": "Lining"
+    },
+    "kind": "fabric",
+    "consumption": 2.3,
+    "waste": 0.05
+  },
+  {
+    "placement": {
+      "fr": "Thermocollant",
+      "en": "Interfacing"
+    },
+    "kind": "fabric",
+    "consumption": 1.2,
+    "waste": 0.05
+  },
+  {
+    "placement": {
+      "fr": "Boutons",
+      "en": "Buttons"
+    },
+    "kind": "trim",
+    "consumption": 5,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Épaulettes",
+      "en": "Shoulder pads"
+    },
+    "kind": "trim",
+    "consumption": 2,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Fil à coudre",
+      "en": "Sewing thread"
+    },
+    "kind": "trim",
+    "consumption": 1,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Étiquette de marque",
+      "en": "Brand label"
+    },
+    "kind": "label",
+    "consumption": 1,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Étiquette de composition et d’entretien",
+      "en": "Care and content label"
+    },
+    "kind": "label",
+    "consumption": 1,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Étiquette de taille",
+      "en": "Size label"
+    },
+    "kind": "label",
+    "consumption": 1,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Étiquette volante",
+      "en": "Hangtag"
+    },
+    "kind": "packaging",
+    "consumption": 1,
+    "waste": 0
+  },
+  {
+    "placement": {
+      "fr": "Housse",
+      "en": "Garment bag"
+    },
+    "kind": "packaging",
+    "consumption": 1,
+    "waste": 0
+  }
+]

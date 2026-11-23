@@ -1,0 +1,100 @@
+[
+  {
+    "code": "A",
+    "labels": {
+      "fr": "Largeur de taille (à plat)",
+      "en": "Waist width (flat)"
+    },
+    "method": {
+      "fr": "À plat, à l’endroit le plus étroit ou le long de la ceinture.",
+      "en": "Flat, at the narrowest point or along the waistband."
+    },
+    "base": 3700,
+    "tolerance": 100,
+    "step": 250
+  },
+  {
+    "code": "B",
+    "labels": {
+      "fr": "Largeur de hanches (à plat)",
+      "en": "Hip width (flat)"
+    },
+    "method": {
+      "fr": "À plat, 20 cm sous la taille, d’un bord à l’autre.",
+      "en": "Flat, 20 cm below the waist, edge to edge."
+    },
+    "base": 5000,
+    "tolerance": 100,
+    "step": 250
+  },
+  {
+    "code": "C",
+    "labels": {
+      "fr": "Largeur de cuisse (à plat)",
+      "en": "Thigh width (flat)"
+    },
+    "method": {
+      "fr": "À plat, 2,5 cm sous la fourche.",
+      "en": "Flat, 2.5 cm below the crotch."
+    },
+    "base": 3000,
+    "tolerance": 50,
+    "step": 150
+  },
+  {
+    "code": "D",
+    "labels": {
+      "fr": "Bas de jambe (à plat)",
+      "en": "Leg opening (flat)"
+    },
+    "method": {
+      "fr": "À plat, le long du bas de la jambe.",
+      "en": "Flat, along the leg end."
+    },
+    "base": 1800,
+    "tolerance": 50,
+    "step": 50
+  },
+  {
+    "code": "E",
+    "labels": {
+      "fr": "Entrejambe",
+      "en": "Inseam"
+    },
+    "method": {
+      "fr": "De la fourche au bas de la jambe, le long de la couture intérieure.",
+      "en": "From the crotch to the leg end, along the inner seam."
+    },
+    "base": 7800,
+    "tolerance": 100,
+    "step": 50
+  },
+  {
+    "code": "F",
+    "labels": {
+      "fr": "Longueur côté",
+      "en": "Outseam"
+    },
+    "method": {
+      "fr": "Du haut de la ceinture au bas de la jambe, le long du côté.",
+      "en": "From the top of the waistband to the leg end, along the side."
+    },
+    "base": 10400,
+    "tolerance": 100,
+    "step": 100
+  },
+  {
+    "code": "G",
+    "labels": {
+      "fr": "Montant devant",
+      "en": "Front rise"
+    },
+    "method": {
+      "fr": "De la fourche au haut de la ceinture, sur le devant.",
+      "en": "From the crotch to the top of the waistband, at the front."
+    },
+    "base": 2700,
+    "tolerance": 50,
+    "step": 75
+  }
+]
