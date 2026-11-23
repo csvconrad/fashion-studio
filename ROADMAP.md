@@ -25,7 +25,6 @@ Prévu dans `docs/MODULES.md` et pas encore construit :
 - **Motifs personnalisés.** Trois motifs sont intégrés (rayures, pois, carreaux) ; on ne peut pas importer son propre motif en répétition.
 - **Accrochage.** Le tracé s'accroche aux points existants et à la ligne centrale ; pas de grille ni de repères.
 - **Rotation libre** des formes dans l'éditeur.
-- **Vignettes de croquis** sur les cartes de modèles d'une collection.
 - **Aperçu des liens** dans le tableau d'idées (seul le nom du site s'affiche).
 - **Points de mesure repérés sur le croquis** : le tableau de mesures existe, pas encore le schéma qui situe chaque point.
 - **Patron de robe** : aucun modèle FreeSewing ne correspond ; les huit autres types ont le leur.
@@ -36,10 +35,6 @@ Prévu dans `docs/MODULES.md` et pas encore construit :
 - **Essai de l'assistante avec le vrai service** : le code qui appelle l'API Claude n'a été vérifié qu'à la compilation et avec un faux modèle, faute de clé d'API sur la machine de développement. À essayer dès qu'une clé est configurée.
 - **Propositions structurées de l'assistante** (nomenclature, points de mesure, notes de construction à accepter d'un clic) : seule l'estimation des consommations l'est ; le reste passe par la conversation.
 - **Journal des changements entre versions** de la fiche technique : chaque version est un PDF figé, sans comparaison automatique avec la précédente.
-- **Visuels WebP et GIF** des placements : le PDF n'affiche que les visuels PNG et JPEG.
-- **Catalogue** : les prix viennent du premier scénario de coûts de chaque modèle, sans choix du scénario ni mise en page personnalisable.
-- **Réordonner** les lignes de nomenclature et les points de mesure.
-- **Gestion des couleurs dans la bibliothèque** : les couleurs se gèrent depuis l'étape Coloris.
 
 ## Paquets de vêtements
 

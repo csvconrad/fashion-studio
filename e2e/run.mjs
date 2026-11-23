@@ -339,11 +339,12 @@ try {
   // ── Colorways ──
   await page.getByRole('link', { name: /Coloris/ }).click();
   await page.getByRole('button', { name: 'Nouveau coloris' }).click();
-  await page.getByLabel('Teinte').fill('#e11d48');
-  await page.getByLabel('Nom de la couleur').fill('Rouge cerise');
-  await page.getByLabel('Référence').fill('18-1764 TCX');
+  await page.getByLabel('Teinte', { exact: true }).fill('#e11d48');
+  await page.getByLabel('Nom de la couleur', { exact: true }).fill('Rouge cerise');
+  await page.getByLabel('Référence (code Pantone, fournisseur…)', { exact: true }).fill('18-1764 TCX');
   await page.getByRole('button', { name: 'Ajouter la couleur' }).click();
-  await page.getByText('18-1764 TCX').waitFor();
+  await page.getByLabel('Référence de Rouge cerise').waitFor();
+  assert.equal(await page.getByLabel('Référence de Rouge cerise').inputValue(), '18-1764 TCX');
   for (const zone of ['Corps', 'Capuche', 'Poche kangourou', 'Empiècement']) await page.getByRole('button', { name: new RegExp(`^${zone}`) }).waitFor();
   await page.getByRole('button', { name: /^Corps/ }).click();
   await page.getByRole('radiogroup', { name: 'Couleur de la zone Corps' }).getByRole('radio', { name: 'Rouge cerise' }).click();
@@ -398,6 +399,13 @@ try {
   await page.getByText('14,50 $').waitFor();
   const [material] = await records('material');
   assert.deepEqual([material.weightGsm, material.width, material.price, material.unit], [320, 18000, { amount: 1450, currency: 'CAD' }, 'm']);
+  await page.getByRole('tab', { name: 'Couleurs' }).click();
+  await page.getByLabel('Référence de Bleu roi').fill('19-4150 TCX');
+  await page.getByLabel('Référence de Bleu roi').blur();
+  await page.getByLabel('Nom de Rouge cerise').waitFor();
+  await page.waitForFunction(() => document.querySelector('[aria-label="Référence de Bleu roi"]')?.value === '19-4150 TCX');
+  assert.equal((await records('color')).find((color) => color.name === 'Bleu roi').reference, '19-4150 TCX');
+  await page.getByRole('tab', { name: 'Matières' }).click();
   await shot('04e-library');
   step('library records a supplier and a fabric with its price');
 
@@ -419,6 +427,10 @@ try {
   await firstLine.getByLabel('Perte (%)').blur();
   // 1.8 m × 1.08 × 14.50 $ = 28.188 $
   await page.waitForFunction(() => document.querySelector('[data-testid=line-cost]').textContent.includes('28,19'));
+  await page.getByRole('button', { name: 'Descendre Corps, manches et capuche' }).click();
+  await page.waitForFunction(() => document.querySelector('[data-testid=bom-line] input')?.value === 'Doublure de capuche');
+  await page.getByRole('button', { name: 'Monter Corps, manches et capuche' }).click();
+  await page.waitForFunction(() => document.querySelector('[data-testid=bom-line] input')?.value === 'Corps, manches et capuche');
   await bomLines.last().getByRole('button', { name: /Supprimer la ligne/ }).click();
   await page.getByText('9 lignes attendent leur matière.').waitFor();
   await shot('04f-bom');
@@ -632,6 +644,8 @@ try {
 
   // ── Line sheet ──
   await page.getByRole('link', { name: 'Première neige' }).click();
+  // The style card shows the front sketch.
+  assert.match(decodeURIComponent(await page.getByRole('link', { name: /Sweat Aurore/ }).locator('img').getAttribute('src')), /zone-body/);
   await page.getByRole('link', { name: 'Catalogue' }).click();
   const card = page.getByTestId('linesheet-item');
   await card.getByRole('heading', { name: 'Sweat Aurore' }).waitFor();
@@ -647,7 +661,13 @@ try {
   await page.getByLabel('Afficher les prix de gros').uncheck();
   assert.equal(await card.getByTestId('linesheet-wholesale').count(), 0);
   await shot('04l-linesheet');
-  step('line sheet shows each style with its colorways and computed prices, and prints without the navigation');
+  // Choosing another reference scenario changes the catalogue price.
+  await page.goto(`${BASE}/styles/${styleId}/costing`);
+  await page.getByTestId('scenario').nth(1).getByLabel('Scénario de référence').check();
+  await page.waitForFunction(() => document.querySelectorAll('[name=reference-scenario]')[0].checked === false);
+  await page.goBack();
+  await page.waitForFunction(() => document.querySelector('[data-testid=linesheet-retail]')?.textContent.includes('149,00'));
+  step('line sheet shows each style with its colorways and the prices of its reference scenario, and prints without the navigation');
   await page.goto(`${BASE}/styles/${styleId}/overview`);
   await page.getByRole('heading', { name: 'Sweat Aurore' }).waitFor();
   await page.getByRole('link', { name: /Résumé/ }).click();

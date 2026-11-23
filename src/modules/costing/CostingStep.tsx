@@ -42,12 +42,15 @@ function ScenarioCard({
   colorways,
   onDuplicate,
   onError,
+  onReference,
 }: {
   scenario: Scenario;
   lines: (CostLine & { colorwayId: string | null })[];
   colorways: Entity<'colorway'>[];
   onDuplicate: () => void;
   onError: () => void;
+  /** Makes this scenario the reference one, in place of any other. */
+  onReference: () => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -186,6 +189,10 @@ function ScenarioCard({
         <Term id="margin" />
       </p>
 
+      <label className="flex items-center gap-2 text-sm">
+        <input type="radio" name="reference-scenario" checked={Boolean(scenario.reference)} onChange={onReference} />
+        {t('costing.reference')}
+      </label>
       <div className="flex gap-2">
         <Button variant="secondary" onClick={onDuplicate}>
           {t('costing.duplicate')}
@@ -244,6 +251,8 @@ export function CostingStep({ style }: { style: Entity<'style'> }) {
       }),
       id: crypto.randomUUID(),
       name: from ? t('colorways.copyOf', { name: from.name }) : t('costing.defaultName', { n: sorted.length + 1 }),
+      // The first scenario is the reference until another is chosen; a copy never takes it over.
+      reference: sorted.length === 0,
       order: nextOrder,
     }).catch(() => setFailed(true));
   }
@@ -264,7 +273,12 @@ export function CostingStep({ style }: { style: Entity<'style'> }) {
 
       <div className="flex gap-4 overflow-x-auto pb-2">
         {sorted.map((scenario) => (
-          <ScenarioCard key={scenario.id} scenario={scenario} lines={lines} colorways={colorways.data ?? []} onDuplicate={() => create(scenario)} onError={() => setFailed(true)} />
+          <ScenarioCard key={scenario.id} scenario={scenario} lines={lines} colorways={colorways.data ?? []} onDuplicate={() => create(scenario)}
+            onError={() => setFailed(true)}
+            onReference={() =>
+              void Promise.all(sorted.map((other) => patchRecord('costScenario', other.id, { reference: other.id === scenario.id }))).catch(() => setFailed(true))
+            }
+          />
         ))}
         <button
           type="button"

@@ -32,8 +32,9 @@ function Item({
 
   const front = sketches.data?.find((sketch) => sketch.view === 'front');
   const list = sortByOrder(colorways.data ?? []);
-  // Prices come from the first costing scenario of the style.
-  const scenario = sortByOrder(scenarios.data ?? [])[0];
+  // Prices come from the style's reference costing scenario, or its first one.
+  const ordered = sortByOrder(scenarios.data ?? []);
+  const scenario = ordered.find((candidate) => candidate.reference) ?? ordered[0];
   const lines = (bom.data ?? []).flatMap((line) => {
     const material = materials.find((candidate) => candidate.id === line.materialId);
     return material && (line.colorwayId === null || line.colorwayId === scenario?.colorwayId)

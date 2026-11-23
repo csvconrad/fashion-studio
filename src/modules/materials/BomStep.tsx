@@ -68,6 +68,11 @@ export function BomStep({ style }: { style: Entity<'style'> }) {
     </Button>
   );
   const waiting = sorted.filter((line) => !line.materialId).length;
+  /** Swaps a line with its neighbour. */
+  const move = (index: number, by: -1 | 1) => {
+    const [a, b] = [sorted[index], sorted[index + by]];
+    if (a && b) void Promise.all([patchRecord('bomItem', a.id, { order: b.order }), patchRecord('bomItem', b.id, { order: a.order })]).catch(() => setFailed(true));
+  };
 
   async function askEstimate() {
     setEstimate('loading');
@@ -102,7 +107,7 @@ export function BomStep({ style }: { style: Entity<'style'> }) {
         <>
           {waiting > 0 && <Notice>{t(waiting === 1 ? 'bom.waitingOne' : 'bom.waitingOther', { count: waiting })}</Notice>}
           <ul className="space-y-2">
-            {sorted.map((line) => {
+            {sorted.map((line, index) => {
               const material = library.find((candidate) => candidate.id === line.materialId);
               return (
                 <li key={line.id} data-testid="bom-line" className="grid items-end gap-3 rounded-xl border border-stone-200 bg-white p-3 sm:grid-cols-2 xl:grid-cols-[1.3fr_1.6fr_7rem_5rem_9rem_6rem_auto]">
@@ -169,14 +174,22 @@ export function BomStep({ style }: { style: Entity<'style'> }) {
                       {material ? formatMoney(lineCost(line, material.price), locale) : '—'}
                     </div>
                   </div>
+                  <div className="mb-1 flex justify-self-end">
+                  <button type="button" disabled={index === 0} aria-label={t('common.moveUp', { name: line.placement })} onClick={() => move(index, -1)} className="rounded px-1.5 py-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-900 disabled:opacity-30">
+                    ↑
+                  </button>
+                  <button type="button" disabled={index === sorted.length - 1} aria-label={t('common.moveDown', { name: line.placement })} onClick={() => move(index, 1)} className="rounded px-1.5 py-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-900 disabled:opacity-30">
+                    ↓
+                  </button>
                   <button
                     type="button"
                     aria-label={t('bom.deleteLine', { name: line.placement })}
                     onClick={() => deleteRecord('bomItem', line.id).catch(() => setFailed(true))}
-                    className="mb-1 justify-self-end rounded px-2 py-1.5 text-stone-400 hover:bg-stone-100 hover:text-red-700"
+                    className="rounded px-2 py-1.5 text-stone-400 hover:bg-stone-100 hover:text-red-700"
                   >
                     ✕
                   </button>
+                  </div>
                 </li>
               );
             })}

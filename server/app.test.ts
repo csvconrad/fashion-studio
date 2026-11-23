@@ -110,6 +110,10 @@ describe('data', () => {
     const styles = await (await call('GET', `/api/data/style?collectionId=${COLLECTION}`)).json();
     expect(styles).toHaveLength(1);
     expect(await (await call('GET', `/api/data/style?collectionId=${BRAND}`)).json()).toEqual([]);
+    expect(await (await call('GET', `/api/data/style?collectionId=${COLLECTION}&_fields=code,sizeRange,nope`)).json()).toEqual([
+      { id: STYLE, code: 'FW27-001', sizeRange: ['S', 'M', 'L'] },
+    ]);
+    expect((await call('GET', '/api/data/style?_fields=co-de')).status).toBe(400);
 
     await call('DELETE', `/api/data/brand/${BRAND}`);
     expect(await (await call('GET', '/api/data/collection')).json()).toEqual([]);

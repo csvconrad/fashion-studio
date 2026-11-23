@@ -528,7 +528,14 @@ export const fr = {
   'linesheet.open': 'Catalogue',
   'linesheet.showWholesale': 'Afficher les prix de gros',
   'linesheet.print': 'Imprimer ou enregistrer en PDF',
-  'linesheet.help': 'Les prix viennent du premier scénario de coûts de chaque modèle. Décochez les prix de gros pour un catalogue destiné au public.',
+  'linesheet.help': 'Les prix viennent du scénario de référence de chaque modèle, choisi à l’étape Coûts et prix. Décochez les prix de gros pour un catalogue destiné au public.',
+  'common.moveUp': 'Monter {name}',
+  'common.moveDown': 'Descendre {name}',
+  'costing.reference': 'Scénario de référence (prix du catalogue)',
+  'library.colors': 'Couleurs',
+  'colorways.colorValueOf': 'Teinte de {name}',
+  'colorways.colorNameOf': 'Nom de {name}',
+  'colorways.colorReferenceOf': 'Référence de {name}',
 
   'glossary.title': 'Glossaire',
   'glossary.intro':

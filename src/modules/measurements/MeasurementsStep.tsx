@@ -72,6 +72,10 @@ export function MeasurementsStep({ style }: { style: Entity<'style'> }) {
       {t('pom.add')}
     </Button>
   );
+  const move = (index: number, by: -1 | 1) => {
+    const [a, b] = [points[index], points[index + by]];
+    if (a && b) void Promise.all([patchRecord('measurement', a.id, { order: b.order }), patchRecord('measurement', b.id, { order: a.order })]).catch(() => setFailed(true));
+  };
   const incomplete = points.filter((point) => ungradedSizes(point, sizes, style.baseSize).length > 0);
   const head = 'px-2 py-2 text-left text-xs font-medium text-stone-500';
   // Widths carry `!` because the shared input style sets a full width.
@@ -122,7 +126,7 @@ export function MeasurementsStep({ style }: { style: Entity<'style'> }) {
                 </tr>
               </thead>
               <tbody>
-                {points.map((point) => {
+                {points.map((point, index) => {
                   const step = uniformStep(point, sizes, style.baseSize);
                   const named = { code: point.code };
                   return (
@@ -201,7 +205,13 @@ export function MeasurementsStep({ style }: { style: Entity<'style'> }) {
                           </td>
                         );
                       })}
-                      <td className={cell}>
+                      <td className={`${cell} whitespace-nowrap`}>
+                        <button type="button" disabled={index === 0} aria-label={t('common.moveUp', { name: point.code })} onClick={() => move(index, -1)} className="rounded px-1.5 py-2 text-stone-400 hover:bg-stone-100 hover:text-stone-900 disabled:opacity-30">
+                          ↑
+                        </button>
+                        <button type="button" disabled={index === points.length - 1} aria-label={t('common.moveDown', { name: point.code })} onClick={() => move(index, 1)} className="rounded px-1.5 py-2 text-stone-400 hover:bg-stone-100 hover:text-stone-900 disabled:opacity-30">
+                          ↓
+                        </button>
                         <button
                           type="button"
                           aria-label={t('pom.delete', named)}

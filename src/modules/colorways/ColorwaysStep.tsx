@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { PLACEMENT_TECHNIQUES, ZONE_PATTERNS, type Placement, type ZoneFill } from '../../../shared/schema.ts';
 import { applyColorway, resolveFills, svgDataUri, technicalDrawing } from '../../core/colorway.ts';
 import { deleteRecord, patchRecord, saveRecord, uploadFile, useRecords, type Entity } from '../../core/data/index.ts';
@@ -7,6 +7,7 @@ import { prepareImage } from '../../core/images.ts';
 import { useLocale, useT } from '../../core/i18n/index.ts';
 import { Button, Field, Notice, QueryState, inputClass } from '../../ui/index.tsx';
 import { useBrand } from '../brand/context.ts';
+import { ColorLibrary } from '../library/ColorLibrary.tsx';
 import { LengthInput } from '../brand/inputs.tsx';
 
 type Colorway = Entity<'colorway'>;
@@ -52,62 +53,6 @@ function Swatches({
         />
       ))}
     </div>
-  );
-}
-
-function ColorLibrary({ colors }: { colors: Color[] }) {
-  const t = useT();
-  const brand = useBrand();
-  const [name, setName] = useState('');
-  const [hex, setHex] = useState('#1d4ed8');
-  const [reference, setReference] = useState('');
-  const [failed, setFailed] = useState(false);
-
-  async function add(event: FormEvent) {
-    event.preventDefault();
-    try {
-      await saveRecord('color', { id: crypto.randomUUID(), brandId: brand.id, name, hex, reference });
-      setName('');
-      setReference('');
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
-  }
-
-  return (
-    <section className="rounded-xl border border-stone-200 bg-white p-4">
-      <h3 className="font-medium">{t('colorways.library')}</h3>
-      <p className="mb-3 text-xs text-stone-500">{t('colorways.libraryHelp')}</p>
-      <ul className="mb-4 space-y-1.5">
-        {colors.map((color) => (
-          <li key={color.id} className="flex items-center gap-2 text-sm">
-            <span className="h-6 w-6 shrink-0 rounded-full border border-stone-300" style={{ background: color.hex }} />
-            <span className="min-w-0 flex-1 truncate">
-              {color.name}
-              <span className="ml-2 text-xs text-stone-500">{color.reference || color.hex.toUpperCase()}</span>
-            </span>
-            <button
-              type="button"
-              aria-label={t('colorways.deleteColor', { name: color.name })}
-              onClick={() => deleteRecord('color', color.id).catch(() => setFailed(true))}
-              className="rounded px-1.5 text-stone-400 hover:bg-stone-100 hover:text-red-700"
-            >
-              ✕
-            </button>
-          </li>
-        ))}
-      </ul>
-      <form onSubmit={add} className="grid grid-cols-[auto_1fr] items-end gap-2">
-        <input type="color" value={hex} onChange={(e) => setHex(e.target.value)} aria-label={t('colorways.colorValue')} className="h-9 w-11 rounded border border-stone-300" />
-        <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('colorways.colorName')} aria-label={t('colorways.colorName')} required maxLength={120} />
-        <input className={`${inputClass} col-span-2`} value={reference} onChange={(e) => setReference(e.target.value)} placeholder={t('colorways.colorReference')} aria-label={t('colorways.colorReference')} maxLength={60} />
-        <Button type="submit" variant="secondary" className="col-span-2">
-          {t('colorways.addColor')}
-        </Button>
-      </form>
-      {failed && <Notice tone="error">{t('common.saveError')}</Notice>}
-    </section>
   );
 }
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { deleteRecord, useRecord, useRecords, type Entity } from '../../core/data/index.ts';
+import { svgDataUri, technicalDrawing } from '../../core/colorway.ts';
+import { deleteRecord, useRecord, useRecordFields, useRecords, type Entity } from '../../core/data/index.ts';
 import { garmentLabel } from '../../core/garments/index.ts';
 import { useLocale, useT, type Translate } from '../../core/i18n/index.ts';
 import { Button, EmptyState, Notice, PageHeader, QueryState } from '../../ui/index.tsx';
@@ -76,6 +77,8 @@ export function CollectionPage() {
   const navigate = useNavigate();
   const collection = useRecord('collection', id);
   const styles = useRecords('style', { key: 'collectionId', value: id });
+  const sketches = useRecordFields('sketch', ['styleId', 'view', 'svg']);
+  const frontOf = (styleId: string) => sketches.data?.find((sketch) => sketch.styleId === styleId && sketch.view === 'front');
   const [dialog, setDialog] = useState<'edit' | 'style' | null>(null);
   const [deleteFailed, setDeleteFailed] = useState(false);
   const [tab, setTab] = useState<'styles' | 'ideas'>('styles');
@@ -154,8 +157,12 @@ export function CollectionPage() {
               to={`/styles/${style.id}`}
               className="block rounded-xl border border-stone-200 bg-white p-4 transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-stone-900"
             >
-              <div className="flex aspect-[4/3] items-center justify-center rounded-lg bg-stone-100 font-display text-stone-400">
-                {garmentLabel(style.garmentType, locale)}
+              <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg bg-stone-100 font-display text-stone-400">
+                {frontOf(style.id) ? (
+                  <img src={svgDataUri(technicalDrawing(frontOf(style.id)!.svg))} alt="" className="h-full w-full bg-white object-contain" />
+                ) : (
+                  garmentLabel(style.garmentType, locale)
+                )}
               </div>
               <div className="mt-3 text-xs text-stone-500">{style.code}</div>
               <div className="font-medium">{style.name}</div>

@@ -7,6 +7,7 @@ import { formatLength, formatMoney, formatNumber } from '../../core/units.ts';
 import { Button, EmptyState, Field, Modal, Notice, PageHeader, QueryState, inputClass } from '../../ui/index.tsx';
 import { useBrand } from '../brand/context.ts';
 import { AmountInput, LengthInput, NumberInput } from '../brand/inputs.tsx';
+import { ColorLibrary } from './ColorLibrary.tsx';
 
 type Material = Entity<'material'>;
 type Supplier = Entity<'supplier'>;
@@ -262,7 +263,8 @@ export function Library() {
   const materials = useRecords('material', byBrand);
   const suppliers = useRecords('supplier', byBrand);
   const lines = useRecords('bomItem');
-  const [tab, setTab] = useState<'materials' | 'suppliers'>('materials');
+  const [tab, setTab] = useState<'materials' | 'suppliers' | 'colors'>('materials');
+  const colors = useRecords('color', byBrand);
   const [kind, setKind] = useState<MaterialKind | 'all'>('all');
   // undefined: closed; null: creating; otherwise the id being edited.
   const [editing, setEditing] = useState<string | null | undefined>(undefined);
@@ -271,7 +273,7 @@ export function Library() {
   const shownMaterials = (materials.data ?? []).filter((material) => kind === 'all' || material.kind === kind).sort((a, b) => a.name.localeCompare(b.name, locale));
   const editedMaterial = materials.data?.find((material) => material.id === editing);
   const editedSupplier = suppliers.data?.find((supplier) => supplier.id === editing);
-  const newButton = <Button onClick={() => setEditing(null)}>{t(tab === 'materials' ? 'library.newMaterial' : 'library.newSupplier')}</Button>;
+  const newButton = tab !== 'colors' && <Button onClick={() => setEditing(null)}>{t(tab === 'materials' ? 'library.newMaterial' : 'library.newSupplier')}</Button>;
   const tabClass = (active: boolean) =>
     `-mb-px border-b-2 px-3 py-2.5 ${active ? 'border-stone-900 font-medium text-stone-900' : 'border-transparent text-stone-500 hover:text-stone-900'}`;
 
@@ -279,7 +281,7 @@ export function Library() {
     <>
       <PageHeader title={t('nav.library')} eyebrow={brand.name} actions={newButton} />
       <div role="tablist" className="mb-6 flex gap-1 border-b border-stone-200 text-sm">
-        {(['materials', 'suppliers'] as const).map((id) => (
+        {(['materials', 'suppliers', 'colors'] as const).map((id) => (
           <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => { setTab(id); setEditing(undefined); }} className={tabClass(tab === id)}>
             {t(`library.${id}`)}
           </button>
@@ -356,6 +358,13 @@ export function Library() {
             ))}
           </ul>
         </>
+      )}
+
+      {tab === 'colors' && (
+        <div className="max-w-xl">
+          <QueryState loading={colors.loading} failed={colors.failed} />
+          {colors.data && <ColorLibrary colors={colors.data} />}
+        </div>
       )}
 
       {editing !== undefined && tab === 'materials' && (editing === null || editedMaterial) && (

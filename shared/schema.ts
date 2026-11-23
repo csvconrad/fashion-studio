@@ -248,6 +248,8 @@ export const costScenarioSchema = z.object({
   retailMultiplier: z.number().min(1).max(20),
   /** Retail price set by hand, in hundredths of the brand's currency; null uses the multiplier. */
   retailOverride: z.number().int().min(0).nullable(),
+  /** The scenario whose prices are shown in the line sheet. Absent on scenarios saved before this existed. */
+  reference: z.boolean().optional(),
   order: z.number().int(),
 });
 

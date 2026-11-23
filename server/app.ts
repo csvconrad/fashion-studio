@@ -244,7 +244,11 @@ export function createApp({ db, filesDir, password, secret, now = () => new Date
     const collection = c.req.param('collection');
     if (!isCollectionName(collection)) return c.json({ error: 'unknown_collection' }, 404);
 
-    const query = Object.entries(c.req.query());
+    // `_fields=a,b` returns only those fields (plus the id), to list heavy records cheaply.
+    const { _fields: fieldList, ...rest } = c.req.query();
+    const fields = fieldList?.split(',');
+    if (fields && !fields.every((field) => /^[a-zA-Z]+$/.test(field))) return c.json({ error: 'invalid_fields' }, 400);
+    const query = Object.entries(rest);
     if (query.length > 1) return c.json({ error: 'invalid_filter' }, 400);
     let filter: Filter | undefined;
     if (query.length === 1) {
@@ -252,7 +256,9 @@ export function createApp({ db, filesDir, password, secret, now = () => new Date
       if (!isFilterKey(collection, key)) return c.json({ error: 'invalid_filter' }, 400);
       filter = { key, value };
     }
-    return c.json(db.list(collection, filter));
+    const records = db.list(collection, filter) as Record<string, unknown>[];
+    if (!fields) return c.json(records);
+    return c.json(records.map((record) => Object.fromEntries(['id', ...fields].flatMap((field) => (field in record ? [[field, record[field]]] : [])))));
   });
 
   app.get('/api/data/:collection/:id', (c) => {
