@@ -1,0 +1,77 @@
+import type { Locale } from '../shared/schema.ts';
+import { gradedValue } from '../src/core/grading.ts';
+import { translate } from '../src/core/i18n/translate.ts';
+import { checkTechpack, type TechpackData } from '../src/core/techpack.ts';
+import { formatLength } from '../src/core/units.ts';
+import type { PackInfo } from './packs.ts';
+
+const LANGUAGE: Record<Locale, string> = { fr: 'French', en: 'English' };
+
+/**
+ * A plain-text description of a style for the model: what it is, its materials,
+ * its measurements and what the tech pack checks still report. It carries no
+ * price and no personal data beyond the brand name.
+ */
+export function describeStyle(data: TechpackData, pack: PackInfo | null): string {
+  const { brand, style, collection } = data;
+  const locale = brand.locale;
+  const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => translate(locale, key, vars);
+  const length = (value: number) => formatLength(value, brand.unitSystem, locale);
+
+  const bom = data.bom.map((line) => {
+    const material = data.materials.find((candidate) => candidate.id === line.materialId);
+    const what = material
+      ? [material.name, material.composition, material.weightGsm > 0 && `${material.weightGsm} g/m²`, material.width > 0 && `width ${length(material.width)}`]
+          .filter(Boolean)
+          .join(', ')
+      : `no material chosen yet (${t(`materialKind.${line.kind}`)})`;
+    const unit = material ? t(`unitShort.${material.unit}`) : '';
+    return `- [${line.id}] ${line.placement || '(no placement)'}: ${what}; consumption ${line.consumption} ${unit}; waste ${Math.round(line.waste * 100)} %`;
+  });
+  const measurements = data.measurements.map(
+    (point) =>
+      `- ${point.code} ${point.label}: ${style.sizeRange.map((size) => `${size} ${gradedValue(point, size, style.baseSize) === null ? '?' : length(gradedValue(point, size, style.baseSize)!)}`).join(', ')}`,
+  );
+  const issues = checkTechpack(data).map(
+    (issue) => `- ${issue.blocking ? 'BLOCKING' : 'to review'}: ${t(`techpack.issue.${issue.code}`, { detail: issue.detail })}`,
+  );
+  const zones = [...new Set(data.sketches.flatMap((sketch) => sketch.zones.map((zone) => zone.label || pack?.zones[zone.id]?.[locale] || zone.id)))];
+
+  return [
+    `Style: ${style.name} (${style.code}), ${pack?.labels[locale] ?? style.garmentType}`,
+    `Collection: ${collection.name}, ${t(`season.${collection.season}`)} ${collection.year}`,
+    `Sizes: ${style.sizeRange.join(', ')}; base size ${style.baseSize}`,
+    `Status: ${t(`styleStatus.${style.status}`)}`,
+    style.description.trim() && `Description: ${style.description}`,
+    style.qualityNotes.trim() && `Quality requirements: ${style.qualityNotes}`,
+    zones.length > 0 && `Colour zones of the sketch: ${zones.join(', ')}`,
+    `Colorways: ${data.colorways.map((colorway) => colorway.name).join(', ') || 'none'}`,
+    `Bill of materials:\n${bom.join('\n') || '(empty)'}`,
+    `Measurement chart (finished garment, flat):\n${measurements.join('\n') || '(empty)'}`,
+    `Tech pack checks:\n${issues.join('\n') || 'nothing missing'}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+export function assistantSystemPrompt(data: TechpackData, pack: PackInfo | null): string {
+  return `You are the assistant built into Atelier de Mode, a tool a beginner fashion designer uses to take a garment from idea to tech pack: sketches, colorways, bill of materials, measurement chart, costing, and the tech pack sent to the factory. She is starting her own brand and has no formal fashion training, so she relies on you to explain the trade as she goes.
+
+Answer in ${LANGUAGE[data.brand.locale]}, in plain prose a motivated beginner can follow. When a trade term comes up, say what it means in a few words the first time. Be concrete: refer to her actual style below, name the step of the tool where something is done (Ideas, Sketch, Colorways, Materials, Measurements, Costs and prices, Tech pack), and give typical values with their usual range when that helps. Keep answers short unless she asks for depth.
+
+You can only see what is described below; you cannot see her sketches or change anything in the tool, so describe what she should do rather than claiming to have done it. Supplier prices, factory quotes, duty rates and regulations vary by supplier and country and change over time: give orders of magnitude when useful, say plainly that they need confirming with the supplier, factory or a customs broker, and never present a figure as a quote.
+
+Here is the style she has open.
+
+${describeStyle(data, pack)}`;
+}
+
+export function estimateSystemPrompt(locale: Locale): string {
+  return `You estimate material consumption and sewing time for garments, for a beginner designer preparing her first costing. Your estimates fill in a costing she will then check against a sewn prototype and a factory quote, so they should be realistic central values for the base size rather than cautious extremes.
+
+For each bill of materials line you are given, estimate the quantity one garment needs at the base size, in the unit stated on that line, before cutting waste (waste is added separately). Use the fabric width when it is given: narrower fabric needs more length. For trims counted in pieces, give the count. Return every line you were given, keyed by its id exactly as written between square brackets, and no others.
+
+Estimate the sewing time for one garment in an industrial workshop, in minutes, covering cutting, sewing and finishing.
+
+Write each reasoning in one or two sentences, and list as caveats what you could not take into account (for example, a missing fabric width, an unusual construction, or details only visible on the sketch). Write reasoning and caveats in ${LANGUAGE[locale]}.`;
+}

@@ -11,7 +11,7 @@ Chaque phase livre quelque chose d'utilisable. Le détail des modules est dans `
 | 4. Matières et mesures | Bibliothèques, nomenclature, points de mesure, gradation | Nomenclature chiffrée et tableau de mesures gradé | Fait |
 | 5. Coûts et prix | Moteur de calcul, scénarios | Prix de vente justifié | Fait |
 | 6. Fiche technique | PDF français / anglais, versions, contrôle de complétude | Dossier envoyable à un atelier | Fait |
-| 7. IA | Rendus, assistante, aide aux coûts | | À faire |
+| 7. IA | Rendus, assistante, aide aux coûts | Assistante et estimations de consommation | Partiel, voir « Reste à faire » |
 | 8. Patrons | FreeSewing, export PDF | | À faire |
 | 9. Suivi | Échantillons, catalogue, paquets de vêtements restants | | À faire |
 
@@ -26,6 +26,9 @@ Prévu dans `docs/MODULES.md` et pas encore construit :
 - **Vignettes de croquis** sur les cartes de modèles d'une collection.
 - **Aperçu des liens** dans le tableau d'idées (seul le nom du site s'affiche).
 - **Points de mesure repérés sur le croquis** : le tableau de mesures existe, pas encore le schéma qui situe chaque point.
+- **Génération d'images** (croquis → rendu réaliste, variantes, motifs) : non construite. Claude ne génère pas d'images ; il faut choisir un fournisseur d'images et un budget.
+- **Essai de l'assistante avec le vrai service** : le code qui appelle l'API Claude n'a été vérifié qu'à la compilation et avec un faux modèle, faute de clé d'API sur la machine de développement. À essayer dès qu'une clé est configurée.
+- **Propositions structurées de l'assistante** (nomenclature, points de mesure, notes de construction à accepter d'un clic) : seule l'estimation des consommations l'est ; le reste passe par la conversation.
 - **Journal des changements entre versions** de la fiche technique : chaque version est un PDF figé, sans comparaison automatique avec la précédente.
 - **Visuels WebP et GIF** des placements : le PDF n'affiche que les visuels PNG et JPEG.
 - **Réordonner** les lignes de nomenclature et les points de mesure.
@@ -40,6 +43,6 @@ Sans gabarit pour l'instant (page blanche), prévus en phase 9 : jogging, jupe, 
 
 - Nom définitif de l'application.
 - Pression du stylet à vérifier avec la vraie tablette graphique (l'essai a simulé un stylet).
-- Fournisseur de génération d'images et budget mensuel d'IA (phase 7).
+- Fournisseur de génération d'images et budget mensuel d'IA.
 - Références Pantone : la bibliothèque officielle est sous licence ; les codes sont saisis à la main.
 - L'ancienne application pour enfants reste déployée depuis `master` tant que `refonte` n'y est pas fusionnée.

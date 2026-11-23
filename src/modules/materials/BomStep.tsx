@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MATERIAL_KINDS } from '../../../shared/schema.ts';
 import { lineCost } from '../../core/costing.ts';
-import { deleteRecord, saveRecord, useRecords, type Entity } from '../../core/data/index.ts';
+import { aiEstimate, deleteRecord, saveRecord, useAiEnabled, useRecords, type CostEstimate, type Entity } from '../../core/data/index.ts';
 import { packBom } from '../../core/garments/index.ts';
 import { useLocale, useT } from '../../core/i18n/index.ts';
-import { formatMoney } from '../../core/units.ts';
+import { formatMoney, formatNumber } from '../../core/units.ts';
 import { Button, Notice, QueryState, Term, inputClass } from '../../ui/index.tsx';
 import { useBrand } from '../brand/context.ts';
 import { NumberInput } from '../brand/inputs.tsx';
@@ -20,6 +20,8 @@ export function BomStep({ style }: { style: Entity<'style'> }) {
   const materials = useRecords('material', { key: 'brandId', value: brand.id });
   const colorways = useRecords('colorway', { key: 'styleId', value: style.id });
   const [failed, setFailed] = useState(false);
+  const aiEnabled = useAiEnabled();
+  const [estimate, setEstimate] = useState<CostEstimate | 'loading' | 'error' | null>(null);
 
   if (!lines.data || !materials.data || !colorways.data) {
     return <QueryState loading failed={lines.failed || materials.failed || colorways.failed} />;
@@ -66,6 +68,19 @@ export function BomStep({ style }: { style: Entity<'style'> }) {
     </Button>
   );
   const waiting = sorted.filter((line) => !line.materialId).length;
+
+  async function askEstimate() {
+    setEstimate('loading');
+    try {
+      setEstimate(await aiEstimate(style.id));
+    } catch {
+      setEstimate('error');
+    }
+  }
+  const suggestions = typeof estimate === 'object' && estimate ? estimate.lines.flatMap((suggestion) => {
+    const line = sorted.find((candidate) => candidate.id === suggestion.lineId);
+    return line ? [{ ...suggestion, line }] : [];
+  }) : [];
 
   return (
     <div className="space-y-4">
@@ -168,10 +183,59 @@ export function BomStep({ style }: { style: Entity<'style'> }) {
           </ul>
           <div className="flex flex-wrap items-center gap-3">
             {addButton}
+            {aiEnabled && (
+              <Button variant="secondary" disabled={estimate === 'loading'} onClick={() => void askEstimate()}>
+                {estimate === 'loading' ? t('estimate.loading') : t('estimate.ask')}
+              </Button>
+            )}
             <Link to="/library" className="text-sm text-stone-600 underline hover:text-stone-900">
               {t('bom.openLibrary')}
             </Link>
           </div>
+          {estimate === 'error' && <Notice tone="error">{t('estimate.error')}</Notice>}
+          {typeof estimate === 'object' && estimate && (
+            <section data-testid="estimate" className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-medium">{t('estimate.title')}</h3>
+                <div className="flex gap-2">
+                  <Button
+                    variant="secondary"
+                    onClick={() => void Promise.all(suggestions.map(({ line, consumption }) => save(line, { consumption }))).then(() => setEstimate(null))}
+                  >
+                    {t('estimate.applyAll')}
+                  </Button>
+                  <Button variant="secondary" onClick={() => setEstimate(null)}>
+                    {t('estimate.dismiss')}
+                  </Button>
+                </div>
+              </div>
+              <p className="text-xs text-stone-600">{t('estimate.warning')}</p>
+              <ul className="divide-y divide-amber-200">
+                {suggestions.map(({ line, consumption, reasoning }) => (
+                  <li key={line.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2">
+                    <span className="font-medium">{line.placement || '—'}</span>
+                    <span className="tabular-nums text-stone-700">
+                      {formatNumber(line.consumption, locale)} → <strong>{formatNumber(consumption, locale)}</strong>
+                    </span>
+                    <span className="min-w-0 flex-1 text-xs text-stone-600">{reasoning}</span>
+                    <Button variant="secondary" className="!px-2.5 !py-1 text-xs" disabled={line.consumption === consumption} onClick={() => void save(line, { consumption })}>
+                      {t('estimate.apply')}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+              <p>
+                <strong>{t('estimate.sewing', { minutes: formatNumber(estimate.sewingMinutes, locale, 0) })}</strong> {estimate.sewingReasoning}
+              </p>
+              {estimate.caveats.length > 0 && (
+                <ul className="list-disc pl-5 text-xs text-stone-600">
+                  {estimate.caveats.map((caveat) => (
+                    <li key={caveat}>{caveat}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
           <p className="max-w-3xl text-xs text-stone-500">
             {t('bom.costHelp')}
             <Term id="wastage" />

@@ -27,7 +27,13 @@ npm start
 | `DATA_DIR` | Dossier de la base et des fichiers (`./data` par défaut) | Non |
 | `PACKS_DIR` | Dossier des paquets de vêtements (`./garment-packs` par défaut) ; à définir si le serveur n'est pas lancé depuis la racine du dépôt | Non |
 
-Les clés des services d'IA s'ajouteront ici à la phase 7.
+| `ANTHROPIC_API_KEY` | Clé de l'API Claude (console.anthropic.com) ; active l'assistante et les estimations | Non |
+
+Sans `ANTHROPIC_API_KEY`, l'application fonctionne entièrement ; seuls l'assistante et le bouton d'estimation sont désactivés. Les appels sont facturés à l'usage sur votre compte Anthropic.
+
+### Ce que l'assistante envoie
+
+À chaque question, le serveur envoie à l'API Claude une description en texte du modèle ouvert : nom, code, type de vêtement, tailles, description, exigences de qualité, nomenclature (matières, compositions, consommations), tableau de mesures, coloris et résultat des vérifications, ainsi que le nom de la marque. Il n'envoie ni les croquis, ni les images, ni les prix, ni les fournisseurs, ni les coordonnées.
 
 ## Lancement permanent (systemd)
 

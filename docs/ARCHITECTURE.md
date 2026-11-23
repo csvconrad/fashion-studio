@@ -77,7 +77,16 @@ Dictionnaires français et anglais dans `src/core/i18n`. `t(clé)` suit la langu
 
 ## IA
 
-Les appels partent du serveur, qui détient les clés. Chaque fonction d'IA renvoie une proposition ; l'interface l'affiche et n'écrit dans les données qu'après validation. Le fournisseur d'images est derrière une interface interchangeable.
+Deux fonctions, toutes deux côté serveur (`server/ai.ts`), avec la clé gardée dans `.env` :
+
+- **Assistante** : conversation à propos du modèle ouvert, diffusée au fil de l'écriture. Le serveur joint à chaque question une description en texte du modèle (`server/ai-context.ts`).
+- **Estimations** : consommation par ligne de nomenclature et temps de confection, renvoyées dans un format imposé (`shared/ai.ts`). Le serveur n'écrit rien : l'interface affiche les propositions et n'enregistre que celles que l'utilisatrice applique.
+
+Modèle : `claude-opus-5-5`, avec repli automatique côté API si une demande est déclinée. Sans clé, `createAi()` renvoie `null` et l'interface masque ou désactive ces fonctions.
+
+`ATELIER_FAKE_AI=1` remplace le service par un faux modèle sans accès réseau ; il sert uniquement au parcours de test automatisé.
+
+La génération d'images n'est pas construite.
 
 ## Essais techniques
 

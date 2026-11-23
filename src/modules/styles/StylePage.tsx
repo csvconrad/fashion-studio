@@ -4,6 +4,7 @@ import { deleteRecord, useRecord, type Entity } from '../../core/data/index.ts';
 import { garmentLabel } from '../../core/garments/index.ts';
 import { useLocale, useT } from '../../core/i18n/index.ts';
 import { Button, Notice, PageHeader, QueryState } from '../../ui/index.tsx';
+import { Assistant } from '../assistant/Assistant.tsx';
 import { ColorwaysStep } from '../colorways/ColorwaysStep.tsx';
 import { CostingStep } from '../costing/CostingStep.tsx';
 import { Board } from '../ideas/Board.tsx';
@@ -104,6 +105,7 @@ export function StylePage() {
   const locale = useLocale();
   const style = useRecord('style', id);
   const collection = useRecord('collection', style.data?.collectionId ?? '');
+  const [assistantOpen, setAssistantOpen] = useState(false);
 
   if (style.data === undefined) return <QueryState loading={style.loading} failed={style.failed} />;
   if (style.data === null) return <Notice>{t('style.notFound')}</Notice>;
@@ -127,7 +129,16 @@ export function StylePage() {
             {garmentLabel(current.garmentType, locale)}
           </>
         }
+        actions={
+          <Button variant="secondary" onClick={() => setAssistantOpen(true)}>
+            {t('assistant.open')}
+          </Button>
+        }
       />
+      {/* Kept mounted while closed so that the conversation survives. */}
+      <div hidden={!assistantOpen}>
+        <Assistant key={current.id} styleId={current.id} onClose={() => setAssistantOpen(false)} />
+      </div>
       <nav className="-mx-4 mb-6 overflow-x-auto border-b border-stone-200 px-4 md:mx-0 md:px-0">
         <ol className="flex gap-1 whitespace-nowrap text-sm">
           {STEPS.map((candidate, index) => (

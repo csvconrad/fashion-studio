@@ -2,10 +2,14 @@ import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { readFile, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Hono, type Context } from 'hono';
+import { stream } from 'hono/streaming';
 import { deleteCookie, getSignedCookie, setSignedCookie } from 'hono/cookie';
 import { ZodError } from 'zod';
 import { entities, isCollectionName, isFilterKey, LOCALES, requiredRefs, stampRecord, type Filter, type Locale } from '../shared/schema.ts';
+import { chatRequestSchema } from '../shared/ai.ts';
 import { checkTechpack } from '../src/core/techpack.ts';
+import { assistantSystemPrompt, describeStyle, estimateSystemPrompt } from './ai-context.ts';
+import { AiRefusal, type Ai } from './ai.ts';
 import { packInfo } from './packs.ts';
 import { buildTechpack, collectTechpack, renderPdf } from './techpack.ts';
 import type { Db } from './db.ts';
@@ -26,7 +30,16 @@ const IMAGE_TYPES: Record<string, string> = {
 const FILE_NAME = /^[\w-]+\.(png|jpg|webp|gif|pdf)$/;
 const FILE_URL = /\/api\/files\/([\w-]+\.[a-z0-9]+)/g;
 
-export type AppOptions = { db: Db; filesDir: string; password: string; secret: string; now?: () => Date; packsDir?: string };
+export type AppOptions = {
+  db: Db;
+  filesDir: string;
+  password: string;
+  secret: string;
+  now?: () => Date;
+  packsDir?: string;
+  /** The AI assistant; null when it is not configured. */
+  ai?: Ai | null;
+};
 
 const fileNames = (json: string) => new Set([...json.matchAll(FILE_URL)].map((match) => match[1]));
 
@@ -34,7 +47,7 @@ function digest(value: string): Buffer {
   return createHash('sha256').update(value).digest();
 }
 
-export function createApp({ db, filesDir, password, secret, now = () => new Date(), packsDir }: AppOptions) {
+export function createApp({ db, filesDir, password, secret, now = () => new Date(), packsDir, ai = null }: AppOptions) {
   const app = new Hono();
   // Tied to the password so that changing it ends existing sessions.
   const sessionValue = digest(`session:${password}`).toString('hex');
@@ -73,7 +86,7 @@ export function createApp({ db, filesDir, password, secret, now = () => new Date
     return c.json({ authenticated: false });
   });
 
-  for (const path of ['/api/data/*', '/api/files', '/api/files/*', '/api/techpack/*']) {
+  for (const path of ['/api/data/*', '/api/files', '/api/files/*', '/api/techpack/*', '/api/ai/*']) {
     app.use(path, async (c, next) => {
       if (!(await isAuthenticated(c))) return c.json({ error: 'unauthorized' }, 401);
       await next();
@@ -151,6 +164,52 @@ export function createApp({ db, filesDir, password, secret, now = () => new Date
     const record = stampRecord('techpackVersion', { id: randomUUID(), styleId, number, locale, note, fileUrl: `/api/files/${name}` }, undefined, now().toISOString());
     db.put('techpackVersion', record);
     return c.json(record);
+  });
+
+  app.get('/api/ai/status', (c) => c.json({ enabled: ai !== null }));
+
+  /**
+   * Streams the assistant's reply as lines of JSON: `{"text": "..."}` for each piece
+   * of text, then `{"done": true}`, or `{"error": "refused" | "failed"}`.
+   */
+  app.post('/api/ai/chat/:styleId', async (c) => {
+    if (!ai) return c.json({ error: 'not_configured' }, 503);
+    const data = collectTechpack(db, c.req.param('styleId'));
+    if (!data) return c.json({ error: 'not_found' }, 404);
+    const request = chatRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!request.success || request.data.messages.at(-1)?.role !== 'user') return c.json({ error: 'invalid_body' }, 400);
+
+    const system = assistantSystemPrompt(data, packInfo(data.style.garmentType, packsDir));
+    c.header('content-type', 'application/x-ndjson; charset=utf-8');
+    c.header('cache-control', 'no-store');
+    return stream(c, async (out) => {
+      const send = (event: object) => out.write(`${JSON.stringify(event)}\n`);
+      try {
+        await ai.chat(system, request.data.messages, (text) => void send({ text }));
+        await send({ done: true });
+      } catch (error) {
+        if (!(error instanceof AiRefusal)) console.error('assistant request failed:', error);
+        await send({ error: error instanceof AiRefusal ? 'refused' : 'failed' });
+      }
+    });
+  });
+
+  /** Estimates consumption per bill of materials line and sewing time. Nothing is written: the interface applies what the user accepts. */
+  app.post('/api/ai/estimate/:styleId', async (c) => {
+    if (!ai) return c.json({ error: 'not_configured' }, 503);
+    const data = collectTechpack(db, c.req.param('styleId'));
+    if (!data) return c.json({ error: 'not_found' }, 404);
+    if (data.bom.length === 0) return c.json({ error: 'empty_bom' }, 409);
+    try {
+      const estimate = await ai.estimate(estimateSystemPrompt(data.brand.locale), describeStyle(data, packInfo(data.style.garmentType, packsDir)));
+      // Only lines that exist are kept, whatever the model returned.
+      const known = new Set(data.bom.map((line) => line.id));
+      return c.json({ ...estimate, lines: estimate.lines.filter((line) => known.has(line.lineId) && line.consumption >= 0) });
+    } catch (error) {
+      if (error instanceof AiRefusal) return c.json({ error: 'refused' }, 422);
+      console.error('estimate request failed:', error);
+      return c.json({ error: 'failed' }, 502);
+    }
   });
 
   app.get('/api/data/:collection', (c) => {

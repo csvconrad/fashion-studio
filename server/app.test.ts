@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, test } from 'vitest';
+import { AiRefusal, type Ai } from './ai.ts';
 import { createApp } from './app.ts';
 import { packInfo } from './packs.ts';
 import { buildTechpack, collectTechpack } from './techpack.ts';
@@ -276,4 +277,99 @@ describe('tech pack', () => {
     await call('DELETE', `/api/data/techpackVersion/${first.id}`);
     expect(readdirSync(filesDir)).toHaveLength(1);
   }, 20_000);
+});
+
+describe('assistant', () => {
+  const LINE = '99999999-aaaa-4aaa-8aaa-999999999999';
+  let seen: { system: string; messages: unknown; prompt: string };
+  let behaviour: 'ok' | 'refuse' | 'crash';
+  const fake: Ai = {
+    async chat(system, messages, onText) {
+      seen = { ...seen, system, messages };
+      onText('Le grammage est ');
+      if (behaviour === 'refuse') throw new AiRefusal();
+      if (behaviour === 'crash') throw new Error('network down');
+      onText('le poids du tissu.');
+    },
+    async estimate(system, prompt) {
+      seen = { ...seen, system, prompt };
+      if (behaviour === 'refuse') throw new AiRefusal();
+      return {
+        lines: [
+          { lineId: LINE, consumption: 1.9, reasoning: 'Coupe ample.' },
+          { lineId: 'invented-line', consumption: 3, reasoning: '' },
+          { lineId: LINE, consumption: -1, reasoning: '' },
+        ],
+        sewingMinutes: 38,
+        sewingReasoning: 'Capuche doublée.',
+        caveats: ['Laize inconnue.'],
+      };
+    },
+  };
+  let ask: (method: string, path: string, body?: unknown) => Promise<Response>;
+
+  beforeEach(async () => {
+    behaviour = 'ok';
+    seen = { system: '', messages: null, prompt: '' };
+    const withAi = createApp({ db, filesDir, password: 'secret-pw', secret: 'test-secret', now: () => clock, ai: fake });
+    ask = async (method, path, body) =>
+      withAi.request(path, { method, headers: { 'content-type': 'application/json', cookie }, body: body === undefined ? undefined : JSON.stringify(body) });
+    await call('PUT', `/api/data/brand/${BRAND}`, brand);
+    await call('PUT', `/api/data/collection/${COLLECTION}`, collection);
+    await call('PUT', `/api/data/style/${STYLE}`, style);
+  });
+
+  const events = async (response: Response) => (await response.text()).trim().split('\n').map((line) => JSON.parse(line));
+  const question = { messages: [{ role: 'user', content: 'C’est quoi le grammage ?' }] };
+
+  test('is reported off and refuses requests when not configured', async () => {
+    expect(await (await call('GET', '/api/ai/status')).json()).toEqual({ enabled: false });
+    expect((await call('POST', `/api/ai/chat/${STYLE}`, question)).status).toBe(503);
+    expect((await call('POST', `/api/ai/estimate/${STYLE}`)).status).toBe(503);
+    expect((await call('GET', '/api/ai/status', undefined, false)).status).toBe(401);
+  });
+
+  test('streams the reply and gives the model the style, in the brand language, without prices', async () => {
+    await call('PUT', `/api/data/bomItem/${LINE}`, { styleId: STYLE, materialId: null, kind: 'fabric', placement: 'Corps', consumption: 0, waste: 0.05, colorwayId: null, note: '', order: 0 });
+    expect(await (await ask('GET', '/api/ai/status')).json()).toEqual({ enabled: true });
+    const response = await ask('POST', `/api/ai/chat/${STYLE}`, question);
+    expect(await events(response)).toEqual([{ text: 'Le grammage est ' }, { text: 'le poids du tissu.' }, { done: true }]);
+    expect(seen.messages).toEqual(question.messages);
+    for (const expected of ['Answer in French', 'Sweat Aurore (FW27-001), Sweat à capuche', 'base size M', `[${LINE}] Corps`, 'BLOCKING: Le croquis de face est vide.']) {
+      expect(seen.system, expected).toContain(expected);
+    }
+    expect(seen.system).not.toMatch(/CAD|\$/);
+  });
+
+  test('reports a refusal or a failure at the end of the stream', async () => {
+    behaviour = 'refuse';
+    expect(await events(await ask('POST', `/api/ai/chat/${STYLE}`, question))).toEqual([{ text: 'Le grammage est ' }, { error: 'refused' }]);
+    behaviour = 'crash';
+    expect((await events(await ask('POST', `/api/ai/chat/${STYLE}`, question))).at(-1)).toEqual({ error: 'failed' });
+  });
+
+  test('rejects malformed conversations and unknown styles', async () => {
+    expect((await ask('POST', `/api/ai/chat/${STYLE}`, { messages: [] })).status).toBe(400);
+    expect((await ask('POST', `/api/ai/chat/${STYLE}`, { messages: [{ role: 'assistant', content: 'Bonjour' }] })).status).toBe(400);
+    expect((await ask('POST', `/api/ai/chat/${STYLE}`, { messages: [{ role: 'system', content: 'x' }] })).status).toBe(400);
+    expect((await ask('POST', `/api/ai/chat/${BRAND}`, question)).status).toBe(404);
+  });
+
+  test('estimates only for existing lines and writes nothing', async () => {
+    expect((await ask('POST', `/api/ai/estimate/${STYLE}`)).status).toBe(409);
+    const line = { styleId: STYLE, materialId: null, kind: 'fabric', placement: 'Corps', consumption: 0, waste: 0.05, colorwayId: null, note: '', order: 0 };
+    await call('PUT', `/api/data/bomItem/${LINE}`, line);
+    const estimate = await (await ask('POST', `/api/ai/estimate/${STYLE}`)).json();
+    expect(estimate).toEqual({
+      lines: [{ lineId: LINE, consumption: 1.9, reasoning: 'Coupe ample.' }],
+      sewingMinutes: 38,
+      sewingReasoning: 'Capuche doublée.',
+      caveats: ['Laize inconnue.'],
+    });
+    expect(seen.prompt).toContain(`[${LINE}] Corps`);
+    expect(seen.system).toContain('in French');
+    expect(await (await call('GET', `/api/data/bomItem/${LINE}`)).json()).toMatchObject({ consumption: 0 });
+    behaviour = 'refuse';
+    expect((await ask('POST', `/api/ai/estimate/${STYLE}`)).status).toBe(422);
+  });
 });

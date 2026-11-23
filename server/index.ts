@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
+import { createAi } from './ai.ts';
 import { createApp } from './app.ts';
 import { openDb } from './db.ts';
 
@@ -16,7 +17,8 @@ const dataDir = resolve(process.env.DATA_DIR ?? './data');
 const filesDir = join(dataDir, 'files');
 mkdirSync(filesDir, { recursive: true });
 
-const app = createApp({ db: openDb(join(dataDir, 'atelier.db')), filesDir, password, secret });
+const ai = createAi();
+const app = createApp({ db: openDb(join(dataDir, 'atelier.db')), filesDir, password, secret, ai });
 
 // In production the server also serves the built interface.
 const webRoot = resolve('./dist');
@@ -29,5 +31,5 @@ if (existsSync(indexFile)) {
 
 const port = Number(process.env.PORT ?? 3000);
 serve({ fetch: app.fetch, port }, () => {
-  console.log(`Atelier de Mode: http://localhost:${port} (data in ${dataDir})`);
+  console.log(`Atelier de Mode: http://localhost:${port} (data in ${dataDir}; assistant ${ai ? 'on' : 'off: ANTHROPIC_API_KEY not set'})`);
 });

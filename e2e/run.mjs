@@ -15,7 +15,8 @@ if (shots) mkdirSync(shots, { recursive: true });
 
 const dataDir = mkdtempSync(join(tmpdir(), 'atelier-e2e-'));
 const server = spawn('node', ['dist-server/index.js'], {
-  env: { ...process.env, APP_PASSWORD: PASSWORD, SESSION_SECRET: 'e2e-secret', PORT: String(PORT), DATA_DIR: dataDir },
+  // The assistant is replaced by a canned one: the journey never calls an AI service.
+  env: { ...process.env, ATELIER_FAKE_AI: '1', APP_PASSWORD: PASSWORD, SESSION_SECRET: 'e2e-secret', PORT: String(PORT), DATA_DIR: dataDir },
   stdio: 'inherit',
 });
 
@@ -533,6 +534,36 @@ try {
   await page.getByRole('link', { name: 'Version 1' }).waitFor({ state: 'detached' });
   assert.equal((await fetch(`${BASE}${issuedVersions[0].fileUrl}`, { headers: { cookie: await cookieHeader() } })).status, 404);
   step('tech pack lists what is missing, previews, issues numbered versions in either language and deletes them with their file');
+
+  // ── Assistant (canned model) ──
+  await page.getByRole('button', { name: 'Assistante' }).click();
+  const panel = page.getByRole('complementary', { name: 'Assistante' });
+  await panel.getByRole('button', { name: 'Quelle est la prochaine étape pour ce modèle ?' }).click();
+  await panel.locator('[data-role=assistant]').getByText('Réponse d’essai à : Quelle est la prochaine étape pour ce modèle ?').waitFor();
+  await panel.getByLabel('Votre question').fill('Et le grammage ?');
+  await panel.getByLabel('Votre question').press('Enter');
+  await panel.locator('[data-role=assistant]').getByText('Réponse d’essai à : Et le grammage ?').waitFor();
+  assert.equal(await panel.locator('[data-role]').count(), 4);
+  await panel.getByRole('button', { name: 'Fermer' }).click();
+  await page.getByRole('link', { name: '4 Matières' }).click();
+  await page.getByRole('button', { name: 'Assistante' }).click();
+  assert.equal(await panel.locator('[data-role]').count(), 4, 'the conversation should survive closing the panel and changing step');
+  await panel.getByRole('button', { name: 'Fermer' }).click();
+
+  await page.getByRole('button', { name: 'Estimer les consommations (IA)' }).click();
+  const estimate = page.getByTestId('estimate');
+  await estimate.getByText('Temps de confection estimé : 30 minutes par pièce.').waitFor();
+  assert.equal((await records(`bomItem?styleId=${styleId}`)).find((line) => line.materialId).consumption, 1.8, 'an estimate must not change anything by itself');
+  await estimate.getByRole('button', { name: 'Appliquer', exact: true }).first().click();
+  await page.waitForFunction(() => document.querySelector('[data-testid=line-cost]').textContent.includes('23,49'));
+  assert.equal((await records(`bomItem?styleId=${styleId}`)).find((line) => line.materialId).consumption, 1.5);
+  await estimate.getByRole('button', { name: 'Fermer' }).click();
+  await estimate.waitFor({ state: 'detached' });
+  // Back to the measured value, so that later steps see the same costs.
+  await bomLines.first().getByLabel('Consommation (m)').fill('1,8');
+  await bomLines.first().getByLabel('Consommation (m)').blur();
+  await page.waitForFunction(() => document.querySelector('[data-testid=line-cost]').textContent.includes('28,19'));
+  step('assistant answers in a side panel and keeps the conversation; estimates change a line only when applied');
   await page.getByRole('link', { name: /Résumé/ }).click();
 
   // Collection listing
