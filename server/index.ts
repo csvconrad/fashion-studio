@@ -30,6 +30,7 @@ if (existsSync(indexFile)) {
 }
 
 const port = Number(process.env.PORT ?? 3000);
-serve({ fetch: app.fetch, port }, () => {
+// HOST limits who can reach the port: 127.0.0.1 behind a reverse proxy. Unset, every interface listens.
+serve({ fetch: app.fetch, port, hostname: process.env.HOST || undefined }, () => {
   console.log(`Atelier de Mode: http://localhost:${port} (data in ${dataDir}; assistant ${ai ? 'on' : 'off: OPENAI_API_KEY not set'})`);
 });
