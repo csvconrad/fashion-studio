@@ -23,9 +23,9 @@ Ce qui manque encore par rapport à `docs/MODULES.md`, ou n'a pas pu être véri
 
 - **Aperçu des liens sur un vrai site** : la récupération du titre et de l'image est testée avec des pages simulées, pas contre un site réel.
 - **Boîte d'impression du navigateur** : les pages à imprimer (patron, catalogue) sont vérifiées, pas le dialogue d'impression lui-même, qu'un test ne peut pas piloter.
-- **Essai de l'IA avec le vrai service** : le code qui appelle l'API OpenAI (assistante, estimations, rendus, motifs) n'a été vérifié qu'à la compilation et avec un faux modèle, faute de clé d'API sur la machine de développement. À essayer dès qu'une clé est configurée.
+- **Essai de l'IA dans l'interface** : les appels à l'API OpenAI (assistante, estimations, propositions, rendus, motifs) ont été vérifiés avec le vrai service depuis le serveur, pas encore en cliquant dans l'interface en ligne.
 
-Deux de ces points attendent du matériel : une clé d'API OpenAI pour essayer l'IA, et la tablette graphique pour vérifier la pression du stylet.
+La pression du stylet attend la tablette graphique.
 
 ## Paquets de vêtements
 
@@ -39,4 +39,4 @@ Pour ajouter un type : créer un dossier dans `garment-packs/` (voir `docs/DONNE
 - Pression du stylet à vérifier avec la vraie tablette graphique (l'essai a simulé un stylet).
 - Budget mensuel d'IA : plafond de dépense à fixer dans la console OpenAI.
 - Références Pantone : la bibliothèque officielle est sous licence ; les codes sont saisis à la main.
-- L'ancienne application pour enfants reste déployée depuis `master` tant que `refonte` n'y est pas fusionnée.
+- L'application est en ligne sur fashion.conradgoulet.com depuis la branche `refonte`. L'ancienne application pour enfants reste déployée par Vercel depuis `master` : à garder ou à débrancher.
