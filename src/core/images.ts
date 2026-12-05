@@ -1,5 +1,7 @@
 // Browser-only helpers for images added by the user.
 
+import { svgDataUri } from './colorway.ts';
+
 const MAX_SIDE = 2000;
 
 export type PreparedImage = { blob: Blob; width: number; height: number };
@@ -41,4 +43,31 @@ export async function samplePixels(url: string, side = 64): Promise<Uint8Clamped
   const context = canvas.getContext('2d', { willReadFrequently: true })!;
   context.drawImage(image, 0, 0, side, side);
   return context.getImageData(0, 0, side, side).data;
+}
+
+/**
+ * Draws an SVG on a white background and returns it as a PNG, `scale` times the size
+ * of its viewBox. `overlay` may draw on top before the picture is encoded.
+ */
+export async function svgToPng(
+  svg: string,
+  scale = 2,
+  overlay?: (context: CanvasRenderingContext2D, width: number, height: number) => Promise<void>,
+): Promise<Blob> {
+  const box = /viewBox="[\d.-]+[ ,]+[\d.-]+[ ,]+([\d.]+)[ ,]+([\d.]+)"/.exec(svg);
+  if (!box) throw new Error('the drawing has no viewBox');
+  const [width, height] = [Number(box[1]), Number(box[2])];
+  const image = new Image();
+  // An SVG without a size of its own is not drawn at a dependable size by every browser.
+  image.src = svgDataUri(svg.replace('<svg ', `<svg width="${width}" height="${height}" `));
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  const context = canvas.getContext('2d')!;
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  await overlay?.(context, canvas.width, canvas.height);
+  return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('image could not be encoded'))), 'image/png'));
 }

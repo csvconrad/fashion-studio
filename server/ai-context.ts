@@ -89,3 +89,34 @@ ${SUGGESTION_TASKS[kind]}
 
 Give each reasoning in one sentence. Write all text in ${LANGUAGE[locale]}.`;
 }
+
+/**
+ * What the image model is asked to draw from a coloured sketch. Like every text sent
+ * to a model, it carries no price, supplier or contact.
+ */
+export function renderPrompt(data: TechpackData, pack: PackInfo | null, note: string): string {
+  const { style } = data;
+  const fabrics = data.bom.flatMap((line) => {
+    const material = line.kind === 'fabric' ? data.materials.find((candidate) => candidate.id === line.materialId) : undefined;
+    if (!material) return [];
+    const what = [material.name, material.composition, material.weightGsm > 0 && `${material.weightGsm} g/m²`].filter(Boolean).join(', ');
+    return [`- ${line.placement || 'main fabric'}: ${what}`];
+  });
+  return [
+    `The attached image is a flat technical sketch of a garment: ${pack?.labels.en ?? style.garmentType}${style.description.trim() ? ` (${style.description.trim()})` : ''}.`,
+    'Turn it into a realistic product photograph of that same garment, as a brand would show it in a catalogue: the garment alone, seen from the same side as the sketch, on an invisible mannequin so that it keeps its volume, against a plain light grey studio background with soft even light.',
+    'Stay faithful to the sketch: keep its silhouette, proportions, seams, pockets, closures and details, and the colours and patterns of every area exactly where they are. Add what a sketch cannot show: the texture and drape of the fabric, stitching, natural folds and soft shadows.',
+    fabrics.length > 0 && `Fabrics:\n${fabrics.join('\n')}`,
+    note.trim() && `The designer adds: ${note.trim()}`,
+    'Show no person, no text, no label, no logo and no watermark, unless it is drawn on the sketch.',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+/** What the image model is asked to draw for a repeating motif. */
+export function motifPrompt(description: string): string {
+  return `Draw one square tile of a repeating textile print: ${description.trim()}
+
+The tile will be repeated side by side to cover fabric, so it must join with itself without a visible seam on all four edges: elements that cross an edge continue on the opposite one. Draw it flat and evenly lit, as artwork for a printer and not as a photograph of fabric: no folds, no shadows, no border, no text and no watermark.`;
+}

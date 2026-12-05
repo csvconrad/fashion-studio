@@ -31,5 +31,5 @@ if (existsSync(indexFile)) {
 
 const port = Number(process.env.PORT ?? 3000);
 serve({ fetch: app.fetch, port }, () => {
-  console.log(`Atelier de Mode: http://localhost:${port} (data in ${dataDir}; assistant ${ai ? 'on' : 'off: ANTHROPIC_API_KEY not set'})`);
+  console.log(`Atelier de Mode: http://localhost:${port} (data in ${dataDir}; assistant ${ai ? 'on' : 'off: OPENAI_API_KEY not set'})`);
 });

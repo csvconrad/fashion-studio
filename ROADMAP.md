@@ -13,7 +13,7 @@ Les neuf phases prévues sont construites. Ce qui manque encore par rapport à l
 | 4. Matières et mesures | Bibliothèques, nomenclature, points de mesure, gradation | Nomenclature chiffrée et tableau de mesures gradé | Fait |
 | 5. Coûts et prix | Moteur de calcul, scénarios | Prix de vente justifié | Fait |
 | 6. Fiche technique | PDF français / anglais, versions, contrôle de complétude | Dossier envoyable à un atelier | Fait |
-| 7. IA | Rendus, assistante, aide aux coûts | Assistante et estimations de consommation | Partiel, voir « Reste à faire » |
+| 7. IA | Rendus, assistante, aide aux coûts | Assistante, estimations, rendus réalistes et motifs générés | Fait, voir « Reste à faire » |
 | 8. Patrons | FreeSewing, export SVG, impression grandeur nature | Patron de base à ses mesures pour les neuf types de vêtement | Fait, voir « Reste à faire » |
 | 9. Suivi | Échantillons, catalogue, gabarits des six types de vêtement restants | Suivre ses prototypes et présenter sa collection | Fait |
 
@@ -23,10 +23,9 @@ Ce qui manque encore par rapport à `docs/MODULES.md`, ou n'a pas pu être véri
 
 - **Aperçu des liens sur un vrai site** : la récupération du titre et de l'image est testée avec des pages simulées, pas contre un site réel.
 - **Boîte d'impression du navigateur** : les pages à imprimer (patron, catalogue) sont vérifiées, pas le dialogue d'impression lui-même, qu'un test ne peut pas piloter.
-- **Génération d'images** (croquis → rendu réaliste, variantes, motifs) : non construite. Claude ne génère pas d'images ; il faut choisir un fournisseur d'images et un budget.
-- **Essai de l'assistante avec le vrai service** : le code qui appelle l'API Claude n'a été vérifié qu'à la compilation et avec un faux modèle, faute de clé d'API sur la machine de développement. À essayer dès qu'une clé est configurée.
+- **Essai de l'IA avec le vrai service** : le code qui appelle l'API OpenAI (assistante, estimations, rendus, motifs) n'a été vérifié qu'à la compilation et avec un faux modèle, faute de clé d'API sur la machine de développement. À essayer dès qu'une clé est configurée.
 
-Trois de ces points attendent une décision ou du matériel : le fournisseur d'images et son budget, une clé d'API pour essayer l'assistante, et la tablette graphique pour vérifier la pression du stylet.
+Deux de ces points attendent du matériel : une clé d'API OpenAI pour essayer l'IA, et la tablette graphique pour vérifier la pression du stylet.
 
 ## Paquets de vêtements
 
@@ -38,6 +37,6 @@ Pour ajouter un type : créer un dossier dans `garment-packs/` (voir `docs/DONNE
 
 - Nom définitif de l'application.
 - Pression du stylet à vérifier avec la vraie tablette graphique (l'essai a simulé un stylet).
-- Fournisseur de génération d'images et budget mensuel d'IA.
+- Budget mensuel d'IA : plafond de dépense à fixer dans la console OpenAI.
 - Références Pantone : la bibliothèque officielle est sous licence ; les codes sont saisis à la main.
 - L'ancienne application pour enfants reste déployée depuis `master` tant que `refonte` n'y est pas fusionnée.

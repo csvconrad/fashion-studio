@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { PLACEMENT_TECHNIQUES, ZONE_PATTERNS, type Placement, type ZoneFill } from '../../../shared/schema.ts';
 import { applyColorway, resolveFills, svgDataUri, technicalDrawing } from '../../core/colorway.ts';
-import { deleteRecord, patchRecord, saveRecord, uploadFile, useRecords, type Entity } from '../../core/data/index.ts';
+import { deleteRecord, patchRecord, saveRecord, uploadFile, useAiEnabled, useRecords, type Entity } from '../../core/data/index.ts';
 import { zoneLabel } from '../../core/garments/index.ts';
 import { prepareImage } from '../../core/images.ts';
 import { useLocale, useT } from '../../core/i18n/index.ts';
 import { Button, Field, Notice, QueryState, inputClass } from '../../ui/index.tsx';
 import { useBrand } from '../brand/context.ts';
 import { ColorLibrary } from '../library/ColorLibrary.tsx';
+import { MotifGenerator, RenderPanel } from './Generated.tsx';
 import { useMotifImages } from './motifs.ts';
 import { LengthInput } from '../brand/inputs.tsx';
 
@@ -62,6 +63,8 @@ function MotifPicker({ value, onChange, onError }: { value: string | null; onCha
   const t = useT();
   const brand = useBrand();
   const motifs = useRecords('motif', { key: 'brandId', value: brand.id });
+  const ai = useAiEnabled();
+  const [generating, setGenerating] = useState(false);
 
   async function add(file: File | undefined) {
     if (!file) return;
@@ -110,8 +113,26 @@ function MotifPicker({ value, onChange, onError }: { value: string | null; onCha
           {t('colorways.addMotif')}
           <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void add(e.target.files?.[0])} />
         </label>
+        {ai && (
+          <button
+            type="button"
+            aria-expanded={generating}
+            onClick={() => setGenerating(!generating)}
+            className="flex h-12 items-center rounded-md border border-dashed border-stone-300 px-3 text-xs text-stone-600 hover:border-stone-900"
+          >
+            {t('motif.generate')}
+          </button>
+        )}
       </div>
       <p className="mt-1 text-xs text-stone-500">{t('colorways.motifHelp')}</p>
+      {ai && generating && (
+        <MotifGenerator
+          onKept={(id) => {
+            setGenerating(false);
+            onChange(id);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -182,11 +203,13 @@ function Preview({
 }
 
 function ColorwayEditor({
+  style,
   colorway,
   sketches,
   zones,
   colors,
 }: {
+  style: Entity<'style'>;
   colorway: Colorway;
   sketches: Entity<'sketch'>[];
   zones: { id: string; name: string }[];
@@ -198,6 +221,7 @@ function ColorwayEditor({
   const [failed, setFailed] = useState(false);
   const [openZone, setOpenZone] = useState<string | null>(null);
   const [placementId, setPlacementId] = useState<string | null>(null);
+  const ai = useAiEnabled();
   const pending = useRef<Colorway | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -351,6 +375,8 @@ function ColorwayEditor({
             </div>
           )}
         </section>
+
+        {ai && <RenderPanel style={style} colorway={draft} sketches={sketches} colors={colors} />}
       </div>
 
       <div className="space-y-4">
@@ -513,7 +539,7 @@ export function ColorwaysStep({ style }: { style: Entity<'style'> }) {
               else e.target.value = active.name;
             }}
           />
-          <ColorwayEditor key={active.id} colorway={active} sketches={sketches} zones={zones} colors={colorQuery.data} />
+          <ColorwayEditor key={active.id} style={style} colorway={active} sketches={sketches} zones={zones} colors={colorQuery.data} />
         </>
       )}
     </div>

@@ -31,6 +31,7 @@ Source des infobulles de l'interface (reprises dans `src/core/i18n`). Le terme f
 | Prix de gros | Wholesale price | Prix de vente aux boutiques. |
 | Prix public | Retail price | Prix payé par la cliente, avant taxes. |
 | Prototype | Proto sample | Premier échantillon cousu pour valider la forme. |
+| Rendu | Render | Image réaliste d'un vêtement produite à partir du croquis, pour se projeter avant le prototype. |
 | Taille de base | Base size | Taille sur laquelle le modèle est mis au point. |
 | Taux de perte | Wastage | Part de matière perdue à la coupe. |
 | Tolérance | Tolerance | Écart accepté entre la mesure demandée et la mesure obtenue. |

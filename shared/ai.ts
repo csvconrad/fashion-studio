@@ -59,3 +59,20 @@ export const suggestionSchemas = {
 export type SuggestionKind = keyof typeof suggestionSchemas;
 export type Suggestion<K extends SuggestionKind> = z.infer<(typeof suggestionSchemas)[K]>;
 export const SUGGESTION_KINDS = Object.keys(suggestionSchemas) as SuggestionKind[];
+
+/** A picture drawn by the image model. It is only shown: the interface stores what the user keeps. */
+export type GeneratedImage = { type: 'image/png'; base64: string };
+
+export const MAX_RENDER_COUNT = 3;
+
+/** A realistic picture of a style, drawn from one of its coloured sketches. */
+export const renderRequestSchema = z.object({
+  /** The coloured sketch as a PNG, base64-encoded. */
+  sketch: z.base64().min(1).max(8_000_000),
+  /** What the user wants to see, in her own words; may be empty. */
+  note: z.string().max(500),
+  count: z.number().int().min(1).max(MAX_RENDER_COUNT),
+});
+
+/** A repeating motif described in words. */
+export const motifRequestSchema = z.object({ description: z.string().trim().min(1).max(500) });

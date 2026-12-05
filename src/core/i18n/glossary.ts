@@ -120,6 +120,10 @@ export const glossary = {
     fr: { term: 'Taux de perte', definition: 'Part de matière perdue à la coupe.' },
     en: { term: 'Wastage', definition: 'The share of material lost when cutting.' },
   },
+  render: {
+    fr: { term: 'Rendu', definition: 'Image réaliste d’un vêtement produite à partir du croquis, pour se projeter avant le prototype.' },
+    en: { term: 'Render', definition: 'A realistic picture of a garment made from the sketch, to see the result before the prototype.' },
+  },
   tolerance: {
     fr: { term: 'Tolérance', definition: 'Écart accepté entre la mesure demandée et la mesure obtenue.' },
     en: { term: 'Tolerance', definition: 'The accepted gap between the requested and the actual measurement.' },

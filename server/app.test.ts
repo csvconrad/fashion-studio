@@ -317,7 +317,7 @@ describe('tech pack', () => {
 
 describe('assistant', () => {
   const LINE = '99999999-aaaa-4aaa-8aaa-999999999999';
-  let seen: { system: string; messages: unknown; prompt: string };
+  let seen: { system: string; messages: unknown; prompt: string; sketch?: Uint8Array; count?: number };
   let behaviour: 'ok' | 'refuse' | 'crash';
   const fake: Ai = {
     async chat(system, messages, onText) {
@@ -346,6 +346,17 @@ describe('assistant', () => {
       if (behaviour === 'refuse') throw new AiRefusal();
       const answers = { bom: { lines: [] }, measurements: { points: [] }, quality: { text: 'Lavage à 30 °C.' } };
       return answers[kind] as never;
+    },
+    async render(prompt, sketch, count) {
+      seen = { ...seen, prompt, sketch, count };
+      if (behaviour === 'refuse') throw new AiRefusal();
+      if (behaviour === 'crash') throw new Error('network down');
+      return Array.from({ length: count }, () => ({ type: 'image/png' as const, base64: 'AAAA' }));
+    },
+    async motif(prompt) {
+      seen = { ...seen, prompt };
+      if (behaviour === 'refuse') throw new AiRefusal();
+      return [{ type: 'image/png' as const, base64: 'BBBB' }];
     },
   };
   let ask: (method: string, path: string, body?: unknown) => Promise<Response>;
@@ -427,6 +438,51 @@ describe('assistant', () => {
     expect(await (await call('GET', `/api/data/bomItem/${LINE}`)).json()).toMatchObject({ consumption: 0 });
     behaviour = 'refuse';
     expect((await ask('POST', `/api/ai/estimate/${STYLE}`)).status).toBe(422);
+  });
+
+  test('draws renders from a PNG sketch, describing the style without prices or suppliers, and stores nothing', async () => {
+    const SUPPLIER = '99999999-bbbb-4bbb-8bbb-999999999999';
+    const FABRIC = '99999999-cccc-4ccc-8ccc-999999999999';
+    await call('PUT', `/api/data/supplier/${SUPPLIER}`, { brandId: BRAND, name: 'Tissus Dupont', country: 'Canada', contact: 'jean@dupont.example', currency: 'CAD', leadTimeDays: 10, notes: '' });
+    await call('PUT', `/api/data/material/${FABRIC}`, {
+      brandId: BRAND, kind: 'fabric', name: 'Molleton brossé', reference: 'MB-320', composition: '80 % coton, 20 % polyester', weightGsm: 320, width: 18000,
+      unit: 'm', price: { amount: 1450, currency: 'CAD' }, moq: 0, supplierId: SUPPLIER, photoUrl: '', notes: '',
+    });
+    await call('PUT', `/api/data/bomItem/${LINE}`, { styleId: STYLE, materialId: FABRIC, kind: 'fabric', placement: 'Corps', consumption: 1.5, waste: 0.05, colorwayId: null, note: '', order: 0 });
+    const files = readdirSync(filesDir).length;
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('sketch')]);
+    const body = { sketch: png.toString('base64'), note: 'aspect délavé', count: 2 };
+
+    const response = await ask('POST', `/api/ai/render/${STYLE}`, body);
+    expect(await response.json()).toEqual({ images: [{ type: 'image/png', base64: 'AAAA' }, { type: 'image/png', base64: 'AAAA' }] });
+    expect(Buffer.from(seen.sketch!).equals(png)).toBe(true);
+    expect(seen.count).toBe(2);
+    for (const expected of ['flat technical sketch of a garment: Hoodie', 'Corps: Molleton brossé, 80 % coton, 20 % polyester, 320 g/m²', 'The designer adds: aspect délavé']) {
+      expect(seen.prompt, expected).toContain(expected);
+    }
+    expect(seen.prompt).not.toMatch(/CAD|\$|14[.,]50|Dupont|MB-320|example/);
+    expect(readdirSync(filesDir)).toHaveLength(files);
+
+    expect((await ask('POST', `/api/ai/render/${STYLE}`, { ...body, count: 4 })).status).toBe(400);
+    expect((await ask('POST', `/api/ai/render/${STYLE}`, { ...body, sketch: Buffer.from('not a png at all').toString('base64') })).status).toBe(400);
+    expect((await ask('POST', `/api/ai/render/${BRAND}`, body)).status).toBe(404);
+    expect((await call('POST', `/api/ai/render/${STYLE}`, body)).status).toBe(503);
+    behaviour = 'refuse';
+    expect((await ask('POST', `/api/ai/render/${STYLE}`, body)).status).toBe(422);
+    behaviour = 'crash';
+    expect((await ask('POST', `/api/ai/render/${STYLE}`, body)).status).toBe(502);
+  });
+
+  test('draws a motif from a description and stores nothing', async () => {
+    const files = readdirSync(filesDir).length;
+    expect(await (await ask('POST', '/api/ai/motif', { description: 'petites fleurs blanches' })).json()).toEqual({ images: [{ type: 'image/png', base64: 'BBBB' }] });
+    expect(seen.prompt).toContain('repeating textile print: petites fleurs blanches');
+    expect(readdirSync(filesDir)).toHaveLength(files);
+    expect(await (await call('GET', '/api/data/motif')).json()).toEqual([]);
+    expect((await ask('POST', '/api/ai/motif', { description: '  ' })).status).toBe(400);
+    expect((await call('POST', '/api/ai/motif', { description: 'pois' })).status).toBe(503);
+    behaviour = 'refuse';
+    expect((await ask('POST', '/api/ai/motif', { description: 'pois' })).status).toBe(422);
   });
 });
 

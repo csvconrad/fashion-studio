@@ -6,10 +6,10 @@ import { stream } from 'hono/streaming';
 import { deleteCookie, getSignedCookie, setSignedCookie } from 'hono/cookie';
 import { ZodError } from 'zod';
 import { entities, isCollectionName, isFilterKey, LOCALES, requiredRefs, stampRecord, type Filter, type Locale } from '../shared/schema.ts';
-import { chatRequestSchema, SUGGESTION_KINDS } from '../shared/ai.ts';
+import { chatRequestSchema, motifRequestSchema, renderRequestSchema, SUGGESTION_KINDS, type GeneratedImage } from '../shared/ai.ts';
 import { describeChange } from '../src/core/i18n/translate.ts';
 import { checkTechpack, diffSnapshots, snapshotTechpack, type Snapshot } from '../src/core/techpack.ts';
-import { assistantSystemPrompt, describeStyle, estimateSystemPrompt, suggestionSystemPrompt } from './ai-context.ts';
+import { assistantSystemPrompt, describeStyle, estimateSystemPrompt, motifPrompt, renderPrompt, suggestionSystemPrompt } from './ai-context.ts';
 import { AiRefusal, type Ai } from './ai.ts';
 import { fetchLinkPreview, type LinkPreview } from './link-preview.ts';
 import { packInfo } from './packs.ts';
@@ -30,6 +30,7 @@ const IMAGE_TYPES: Record<string, string> = {
   'image/webp': 'webp',
   'image/gif': 'gif',
 };
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const FILE_NAME = /^[\w-]+\.(png|jpg|webp|gif|pdf)$/;
 const FILE_URL = /\/api\/files\/([\w-]+\.[a-z0-9]+)/g;
 
@@ -277,6 +278,37 @@ export function createApp({ db, filesDir, password, secret, now = () => new Date
       console.error('suggestion request failed:', error);
       return c.json({ error: 'failed' }, 502);
     }
+  });
+
+  /** Runs an image request and reports a refusal or a failure the way the other AI routes do. */
+  async function generated(c: Context, request: () => Promise<GeneratedImage[]>) {
+    try {
+      return c.json({ images: await request() });
+    } catch (error) {
+      if (error instanceof AiRefusal) return c.json({ error: 'refused' }, 422);
+      console.error('image request failed:', error);
+      return c.json({ error: 'failed' }, 502);
+    }
+  }
+
+  /** Draws realistic pictures of a style from a coloured sketch. Nothing is stored: the interface keeps what the user chooses. */
+  app.post('/api/ai/render/:styleId', async (c) => {
+    if (!ai) return c.json({ error: 'not_configured' }, 503);
+    const data = collectTechpack(db, c.req.param('styleId'));
+    if (!data) return c.json({ error: 'not_found' }, 404);
+    const request = renderRequestSchema.safeParse(await c.req.json().catch(() => null));
+    const sketch = request.success ? Buffer.from(request.data.sketch, 'base64') : null;
+    if (!request.success || !sketch?.subarray(0, 8).equals(PNG_SIGNATURE)) return c.json({ error: 'invalid_body' }, 400);
+    const prompt = renderPrompt(data, packInfo(data.style.garmentType, packsDir), request.data.note);
+    return generated(c, () => ai.render(prompt, sketch, request.data.count));
+  });
+
+  /** Draws a repeating motif from a description. Nothing is stored. */
+  app.post('/api/ai/motif', async (c) => {
+    if (!ai) return c.json({ error: 'not_configured' }, 503);
+    const request = motifRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!request.success) return c.json({ error: 'invalid_body' }, 400);
+    return generated(c, () => ai.motif(motifPrompt(request.data.description)));
   });
 
   app.get('/api/data/:collection', (c) => {

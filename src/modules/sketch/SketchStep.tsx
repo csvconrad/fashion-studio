@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { svgDataUri } from '../../core/colorway.ts';
 import { deleteRecord, saveRecord, useRecords, type Entity } from '../../core/data/index.ts';
+import { svgDataUri } from '../../core/colorway.ts';
+import { svgToPng } from '../../core/images.ts';
 import { loadFlat, packComponents } from '../../core/garments/index.ts';
 import { isMessageKey, useLocale, useT, type MessageKey } from '../../core/i18n/index.ts';
 import { Button, Notice, QueryState, inputClass } from '../../ui/index.tsx';
@@ -43,20 +44,6 @@ function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   Object.assign(document.createElement('a'), { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-async function svgToPng(svg: string, scale = 2): Promise<Blob> {
-  const image = new Image();
-  image.src = svgDataUri(svg.replace('<svg ', `<svg width="${ARTBOARD.width}" height="${ARTBOARD.height}" `));
-  await image.decode();
-  const canvas = document.createElement('canvas');
-  canvas.width = ARTBOARD.width * scale;
-  canvas.height = ARTBOARD.height * scale;
-  const context = canvas.getContext('2d')!;
-  context.fillStyle = '#ffffff';
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('png'))), 'image/png'));
 }
 
 function Editor({ sketch, packId, fileName }: { sketch: Sketch; packId: string; fileName: string }) {

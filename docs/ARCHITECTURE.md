@@ -77,16 +77,16 @@ Dictionnaires français et anglais dans `src/core/i18n`. `t(clé)` suit la langu
 
 ## IA
 
-Deux fonctions, toutes deux côté serveur (`server/ai.ts`), avec la clé gardée dans `.env` :
+Trois fonctions, toutes côté serveur (`server/ai.ts`), avec la clé gardée dans `.env` :
 
 - **Assistante** : conversation à propos du modèle ouvert, diffusée au fil de l'écriture. Le serveur joint à chaque question une description en texte du modèle (`server/ai-context.ts`).
 - **Estimations** : consommation par ligne de nomenclature et temps de confection, renvoyées dans un format imposé (`shared/ai.ts`). Le serveur n'écrit rien : l'interface affiche les propositions et n'enregistre que celles que l'utilisatrice applique.
 
-Modèle : `claude-opus-5-5`, avec repli automatique côté API si une demande est déclinée. Sans clé, `createAi()` renvoie `null` et l'interface masque ou désactive ces fonctions.
+- **Images** : rendu réaliste d'un coloris à partir de son croquis coloré (une à trois variantes) et motif en répétition à partir d'une description. Le serveur renvoie les images sans rien stocker ; un rendu gardé devient une image du tableau d'idées du modèle, un motif gardé rejoint les motifs de la marque.
+
+Service : API OpenAI (`OPENAI_API_KEY`). Texte : `gpt-6.2-sol` ; images : `gpt-image-2.6-sunburst` en qualité moyenne ; les deux se changent par `OPENAI_MODEL` et `OPENAI_IMAGE_MODEL`. Les conversations ne sont pas conservées chez OpenAI (`store: false`). Sans clé, `createAi()` renvoie `null` et l'interface masque ou désactive ces fonctions.
 
 `ATELIER_FAKE_AI=1` remplace le service par un faux modèle sans accès réseau ; il sert uniquement au parcours de test automatisé.
-
-La génération d'images n'est pas construite.
 
 ## Essais techniques
 

@@ -711,6 +711,46 @@ try {
   await page.getByRole('heading', { name: 'Sweat Aurore' }).waitFor();
   step('assistant answers in a side panel and keeps the conversation; estimates and proposals change nothing until applied');
 
+  // ── Generated images ──
+  await page.getByRole('link', { name: /Coloris/ }).click();
+  await page.getByRole('tab', { name: 'Coloris 1', exact: true }).click();
+  const itemsBefore = (await records(`boardItem?ownerId=${styleId}`)).length;
+  await page.getByLabel('Précisions (facultatif)').fill('aspect délavé');
+  await page.getByLabel('Variantes').selectOption('2');
+  await page.getByRole('button', { name: 'Générer le rendu' }).click();
+  await page.getByRole('img', { name: 'Rendu généré 2' }).waitFor();
+  assert.ok(await page.getByRole('img', { name: 'Rendu généré 1' }).evaluate((img) => img.naturalWidth > 0), 'the generated render should display');
+  assert.equal((await records(`boardItem?ownerId=${styleId}`)).length, itemsBefore, 'a render must not be saved by itself');
+  await page.getByRole('button', { name: 'Ajouter au tableau d’idées' }).first().click();
+  await page.getByText('Ajouté au tableau d’idées').waitFor();
+  const boardAfter = await records(`boardItem?ownerId=${styleId}`);
+  assert.equal(boardAfter.length, itemsBefore + 1);
+  const keptRender = boardAfter.find((item) => item.label === 'Rendu IA — Coloris 1');
+  assert.equal(keptRender.kind, 'image');
+  assert.equal((await page.request.get(`${BASE}${keptRender.content}`)).status(), 200);
+  assert.ok(boardAfter.every((item) => item === keptRender || item.y + item.h <= keptRender.y), 'a kept render goes below what is on the board');
+  // A generated motif joins the brand's motifs, and the zone, only when kept.
+  await page.getByRole('button', { name: /^Capuche/ }).click();
+  const motifsBefore = (await records('motif')).length;
+  await page.getByRole('button', { name: 'Générer un motif' }).click();
+  await page.getByLabel('Décrivez le motif à générer').fill('petites fleurs blanches');
+  await page.getByRole('button', { name: 'Générer un motif' }).last().click();
+  await page.getByRole('img', { name: 'Motif généré, répété' }).waitFor();
+  assert.equal((await records('motif')).length, motifsBefore);
+  await page.getByRole('button', { name: 'Garder ce motif' }).click();
+  await page.getByRole('radio', { name: 'petites fleurs blanches' }).waitFor();
+  assert.equal((await records('motif')).length, motifsBefore + 1);
+  assert.equal(await page.getByRole('radio', { name: 'petites fleurs blanches' }).getAttribute('aria-checked'), 'true');
+  // Back to the imported motif and the board as it was, so that later steps see the same style.
+  await page.getByRole('button', { name: 'Supprimer le motif petites fleurs blanches' }).click();
+  await page.getByRole('radio', { name: 'fleurs', exact: true }).click();
+  await page.getByRole('button', { name: /^Capuche/ }).click();
+  await page.waitForTimeout(600);
+  await fetch(`${BASE}/api/data/boardItem/${keptRender.id}`, { method: 'DELETE', headers: { cookie: await cookieHeader() } });
+  assert.equal((await page.request.get(`${BASE}${keptRender.content}`)).status(), 404, 'the file of a deleted render is removed');
+  assert.deepEqual(problems, []);
+  step('renders and motifs are generated on request and kept only when chosen');
+
   // ── Pattern ──
   await page.getByRole('link', { name: /Patron/ }).click();
   await page.getByText('Il part du modèle libre « Hugo » de FreeSewing').waitFor();
