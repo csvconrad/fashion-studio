@@ -118,5 +118,7 @@ export function renderPrompt(data: TechpackData, pack: PackInfo | null, note: st
 export function motifPrompt(description: string): string {
   return `Draw one square tile of a repeating textile print: ${description.trim()}
 
-The tile will be repeated side by side to cover fabric, so it must join with itself without a visible seam on all four edges: elements that cross an edge continue on the opposite one. Draw it flat and evenly lit, as artwork for a printer and not as a photograph of fabric: no folds, no shadows, no border, no text and no watermark.`;
+The tile will be repeated side by side to cover fabric, so it must join with itself without a visible seam on all four edges: elements that cross an edge continue on the opposite one. Draw it flat and evenly lit, as artwork for a printer and not as a photograph of fabric: no folds, no shadows, no border, no text and no watermark.
+
+Background: when the description names a background colour, fill the whole tile with that colour, fully opaque. When it names none, leave the background transparent, so that the colour of the garment shows between the elements.`;
 }
