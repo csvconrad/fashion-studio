@@ -1,12 +1,13 @@
 import type { Locale } from '../shared/schema.ts';
 
-/** The FreeSewing design drafted for each garment pack. Packs that are absent have no pattern. */
+/** The FreeSewing design drafted for each garment pack. A pack that is absent has no pattern. */
 const DESIGNS: Record<string, { name: string; load: () => Promise<FreeSewingDesign> }> = {
   tshirt: { name: 'Teagan', load: async () => (await import('@freesewing/teagan')).Teagan },
   hoodie: { name: 'Hugo', load: async () => (await import('@freesewing/hugo')).Hugo },
   blouse: { name: 'Simon', load: async () => (await import('@freesewing/simon')).Simon },
   pants: { name: 'Charlie', load: async () => (await import('@freesewing/charlie')).Charlie },
   jogger: { name: 'Paco', load: async () => (await import('@freesewing/paco')).Paco },
+  dress: { name: 'Sasha', load: async () => (await import('@freesewing/sasha')).Sasha },
   skirt: { name: 'Penelope', load: async () => (await import('@freesewing/penelope')).Penelope },
   jacket: { name: 'Jaeger', load: async () => (await import('@freesewing/jaeger')).Jaeger },
   coat: { name: 'Carlita', load: async () => (await import('@freesewing/carlita')).Carlita },

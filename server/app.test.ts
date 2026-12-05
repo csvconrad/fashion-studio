@@ -437,7 +437,7 @@ describe('pattern routes', () => {
     await call('PUT', `/api/data/brand/${BRAND}`, brand);
     await call('PUT', `/api/data/collection/${COLLECTION}`, collection);
     await call('PUT', `/api/data/style/${STYLE}`, style);
-    expect((await call('GET', '/api/pattern/design/dress')).status).toBe(404);
+    expect((await call('GET', '/api/pattern/design/unknown')).status).toBe(404);
     expect((await call('GET', '/api/pattern/design/hoodie', undefined, false)).status).toBe(401);
 
     const design = (await (await call('GET', '/api/pattern/design/hoodie')).json()) as {

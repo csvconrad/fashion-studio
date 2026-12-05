@@ -31,5 +31,3 @@ Avant l'export, l'outil signale :
 ## Versions
 
 Une version est un PDF figé. Elle porte un numéro, une date, une langue et une note. Modifier le modèle ne change pas les versions émises. L'aperçu, lui, montre toujours l'état courant.
-
-À venir : un journal de ce qui a changé depuis la version précédente.

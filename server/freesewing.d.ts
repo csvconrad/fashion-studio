@@ -19,6 +19,7 @@ declare module '@freesewing/penelope' { export const Penelope: FreeSewingDesign;
 declare module '@freesewing/carlita' { export const Carlita: FreeSewingDesign; }
 declare module '@freesewing/paco' { export const Paco: FreeSewingDesign; }
 declare module '@freesewing/jaeger' { export const Jaeger: FreeSewingDesign; }
+declare module '@freesewing/sasha' { export const Sasha: FreeSewingDesign; }
 declare module '@freesewing/plugin-theme' { export const pluginTheme: unknown; }
 declare module '@freesewing/plugin-i18n' { export const pluginI18n: unknown; }
 declare module '@freesewing/plugin-annotations' { export const i18n: { en: Record<string, string> }; }

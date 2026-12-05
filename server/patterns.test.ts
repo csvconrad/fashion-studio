@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { describeDesign, draftPattern } from './patterns.ts';
 
-const PACKS = ['tshirt', 'hoodie', 'blouse', 'pants', 'jogger', 'skirt', 'jacket', 'coat'];
+const PACKS = ['tshirt', 'hoodie', 'blouse', 'pants', 'jogger', 'dress', 'skirt', 'jacket', 'coat'];
 
 async function size38(packId: string) {
   const design = (await describeDesign(packId))!;
@@ -9,14 +9,14 @@ async function size38(packId: string) {
 }
 
 describe('patterns', () => {
-  test('eight packs have a design whose standard sizes cover its required measurements; the dress has none', async () => {
+  test('every pack has a design whose standard sizes cover its required measurements', async () => {
     for (const packId of PACKS) {
       const design = (await describeDesign(packId))!;
       expect(design.measurements.length, packId).toBeGreaterThan(3);
       expect(design.standardSizes.length, packId).toBe(10);
       for (const name of design.measurements) expect(design.standardSizes[0].values[name], `${packId} ${name}`).toBeGreaterThan(0);
     }
-    expect(await describeDesign('dress')).toBeNull();
+    expect(await describeDesign('unknown')).toBeNull();
     expect(await describeDesign('constructor')).toBeNull();
   });
 
@@ -62,6 +62,6 @@ describe('patterns', () => {
       error: 'missing_measurements',
       missing: ['chest', 'neck'],
     });
-    expect(await draftPattern('dress', { measurements, seamAllowance: 10, options: {}, locale: 'fr' })).toEqual({ ok: false, error: 'no_design' });
+    expect(await draftPattern('unknown', { measurements, seamAllowance: 10, options: {}, locale: 'fr' })).toEqual({ ok: false, error: 'no_design' });
   });
 });

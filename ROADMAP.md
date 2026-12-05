@@ -14,14 +14,13 @@ Les neuf phases prévues sont construites. Ce qui manque encore par rapport à l
 | 5. Coûts et prix | Moteur de calcul, scénarios | Prix de vente justifié | Fait |
 | 6. Fiche technique | PDF français / anglais, versions, contrôle de complétude | Dossier envoyable à un atelier | Fait |
 | 7. IA | Rendus, assistante, aide aux coûts | Assistante et estimations de consommation | Partiel, voir « Reste à faire » |
-| 8. Patrons | FreeSewing, export SVG, impression grandeur nature | Patron de base à ses mesures pour huit types de vêtement | Fait, voir « Reste à faire » |
+| 8. Patrons | FreeSewing, export SVG, impression grandeur nature | Patron de base à ses mesures pour les neuf types de vêtement | Fait, voir « Reste à faire » |
 | 9. Suivi | Échantillons, catalogue, gabarits des six types de vêtement restants | Suivre ses prototypes et présenter sa collection | Fait |
 
 ## Reste à faire sur les phases livrées
 
 Ce qui manque encore par rapport à `docs/MODULES.md`, ou n'a pas pu être vérifié :
 
-- **Patron de robe** : aucun modèle FreeSewing ne correspond ; les huit autres types ont le leur.
 - **Aperçu des liens sur un vrai site** : la récupération du titre et de l'image est testée avec des pages simulées, pas contre un site réel.
 - **Boîte d'impression du navigateur** : les pages à imprimer (patron, catalogue) sont vérifiées, pas le dialogue d'impression lui-même, qu'un test ne peut pas piloter.
 - **Génération d'images** (croquis → rendu réaliste, variantes, motifs) : non construite. Claude ne génère pas d'images ; il faut choisir un fournisseur d'images et un budget.

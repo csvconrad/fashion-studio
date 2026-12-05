@@ -69,7 +69,7 @@ Le contrôle de complétude (`src/core/techpack.ts`) est le même dans l'interfa
 
 ### Patrons
 
-Le patron n'est pas stocké : `POST /api/pattern/<modèle>` le trace à la demande (`server/patterns.ts`) à partir d'un jeu de mensurations enregistré, d'une valeur de couture et d'options d'aisance, et renvoie un SVG à l'échelle réelle (1 unité = 1 mm). Chaque paquet de vêtement correspond à un modèle FreeSewing : t-shirt → Teagan, sweat à capuche → Hugo, chemisier → Simon, pantalon → Charlie, jogging → Paco, jupe → Penelope, veste → Jaeger, manteau → Carlita. La robe n'en a pas.
+Le patron n'est pas stocké : `POST /api/pattern/<modèle>` le trace à la demande (`server/patterns.ts`) à partir d'un jeu de mensurations enregistré, d'une valeur de couture et d'options d'aisance, et renvoie un SVG à l'échelle réelle (1 unité = 1 mm). Chaque paquet de vêtement correspond à un modèle FreeSewing : t-shirt → Teagan, sweat à capuche → Hugo, chemisier → Simon, pantalon → Charlie, jogging → Paco, robe → Sasha, jupe → Penelope, veste → Jaeger, manteau → Carlita.
 
 Les mensurations sont des mesures du corps, distinctes des points de mesure du vêtement fini.
 
