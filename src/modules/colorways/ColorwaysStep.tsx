@@ -59,7 +59,7 @@ function Swatches({
 }
 
 /** Choose one of the brand's imported motifs, or import a new one. */
-function MotifPicker({ value, onChange, onError }: { value: string | null; onChange: (id: string) => void; onError: () => void }) {
+function MotifPicker({ value, backdrop, onChange, onError }: { value: string | null; /** The colour of the zone. */ backdrop: string; onChange: (id: string) => void; onError: () => void }) {
   const t = useT();
   const brand = useBrand();
   const motifs = useRecords('motif', { key: 'brandId', value: brand.id });
@@ -127,6 +127,7 @@ function MotifPicker({ value, onChange, onError }: { value: string | null; onCha
       <p className="mt-1 text-xs text-stone-500">{t('colorways.motifHelp')}</p>
       {ai && generating && (
         <MotifGenerator
+          backdrop={backdrop}
           onKept={(id) => {
             setGenerating(false);
             onChange(id);
@@ -412,7 +413,7 @@ function ColorwayEditor({
                             </select>
                           </label>
                           {fill.pattern === 'motif' && (
-                            <MotifPicker value={fill.motifId ?? null} onChange={(motifId) => setFill(zone.id, { motifId })} onError={() => setFailed(true)} />
+                            <MotifPicker value={fill.motifId ?? null} backdrop={color.hex} onChange={(motifId) => setFill(zone.id, { motifId })} onError={() => setFailed(true)} />
                           )}
                           {fill.pattern !== 'none' && (
                             <>

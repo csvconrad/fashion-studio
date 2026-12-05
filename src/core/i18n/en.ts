@@ -604,7 +604,8 @@ export const en: Record<MessageKey, string> = {
   'render.boardLabel': 'AI render — {name}',
   'motif.generate': 'Generate a motif',
   'motif.describe': 'Describe the motif to generate',
-  'motif.describePlaceholder': 'E.g. small spaced white flowers, transparent background',
+  'motif.describePlaceholder': 'E.g. small spaced white flowers',
+  'motif.help': 'Describe only the elements of the motif. The background stays transparent: the colour of the zone shows underneath.',
   'motif.alt': 'Generated motif, repeated',
   'motif.keep': 'Keep this motif',
 };

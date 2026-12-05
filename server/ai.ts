@@ -103,7 +103,10 @@ export function createAi(): Ai | null {
         }),
       ),
     motif: (prompt) =>
-      images(() => client.images.generate({ model: IMAGE_MODEL, prompt, n: 1, size: '1024x1024', quality: IMAGE_QUALITY, output_format: 'png' })),
+      // Always transparent: the colour of the zone the motif covers is its background.
+      images(() =>
+        client.images.generate({ model: IMAGE_MODEL, prompt, n: 1, size: '1024x1024', quality: IMAGE_QUALITY, output_format: 'png', background: 'transparent' }),
+      ),
   };
 }
 

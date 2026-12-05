@@ -180,7 +180,7 @@ export function RenderPanel({
 }
 
 /** A repeating motif drawn by the image model from a description; it joins the brand's motifs only when kept. */
-export function MotifGenerator({ onKept }: { onKept: (motifId: string) => void }) {
+export function MotifGenerator({ backdrop, onKept }: { /** The colour of the zone the motif will cover. */ backdrop: string; onKept: (motifId: string) => void }) {
   const t = useT();
   const brand = useBrand();
   const [description, setDescription] = useState('');
@@ -212,6 +212,7 @@ export function MotifGenerator({ onKept }: { onKept: (motifId: string) => void }
         {t('motif.describe')}
         <input className={`${inputClass} mt-1`} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} placeholder={t('motif.describePlaceholder')} />
       </label>
+      <p className="text-xs text-stone-500">{t('motif.help')}</p>
       <Button variant="secondary" className="!px-2.5 !py-1.5 text-xs" disabled={busy || description.trim() === ''} onClick={() => void run(() => aiMotif(description))}>
         {t('motif.generate')}
       </Button>
@@ -223,8 +224,8 @@ export function MotifGenerator({ onKept }: { onKept: (motifId: string) => void }
       {problem && <Notice tone="error">{t(PROBLEM_TEXT[problem])}</Notice>}
       {image && (
         <figure>
-          {/* Shown as a repeat, the way it will cover a zone. */}
-          <div role="img" aria-label={t('motif.alt')} className="h-32 rounded-md border border-stone-200" style={{ backgroundImage: `url(${image.url})`, backgroundSize: '4rem' }} />
+          {/* Shown as a repeat over the colour of the zone, the way it will cover it. */}
+          <div role="img" aria-label={t('motif.alt')} className="h-32 rounded-md border border-stone-200" style={{ backgroundColor: backdrop, backgroundImage: `url(${image.url})`, backgroundSize: '4rem' }} />
           <figcaption className="mt-1 text-xs text-stone-500">{t('render.generated')}</figcaption>
           <div className="mt-2 flex gap-2">
             <Button variant="secondary" className="!px-2.5 !py-1.5 text-xs" onClick={() => void keep(image)}>

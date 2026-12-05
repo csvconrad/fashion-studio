@@ -605,7 +605,8 @@ export const fr = {
   'render.boardLabel': 'Rendu IA — {name}',
   'motif.generate': 'Générer un motif',
   'motif.describe': 'Décrivez le motif à générer',
-  'motif.describePlaceholder': 'Ex. : petites fleurs blanches espacées, fond transparent',
+  'motif.describePlaceholder': 'Ex. : petites fleurs blanches espacées',
+  'motif.help': 'Décrivez seulement les éléments du motif. Le fond reste transparent : c’est la couleur de la zone qui apparaît dessous.',
   'motif.alt': 'Motif généré, répété',
   'motif.keep': 'Garder ce motif',
 } as const;
